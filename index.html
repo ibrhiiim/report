@@ -1,0 +1,3364 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>نظام التحكم المركزي لمؤشرات قياس الأداء للفرق الميدانية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+            cairo: ['Cairo', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <style>
+    * { font-family: 'Cairo', sans-serif !important; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: radial-gradient(circle at 12% 0%, #e6f4f1 0%, #f3f6fa 38%, #eef2f7 100%);
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.92);
+      border-radius: 20px;
+      box-shadow: 0 4px 18px -6px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.02);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-hover {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px -10px rgba(13, 148, 136, 0.14);
+      border-color: rgba(94, 234, 212, 0.8);
+    }
+    .clickable-item {
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .clickable-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.12);
+    }
+    .clickable-item:active { transform: scale(0.985); }
+    .tab-btn {
+      position: relative;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      border-bottom: 3px solid transparent;
+    }
+    .tab-btn:hover { color: #0f766e; background: rgba(240, 253, 250, 0.7); }
+    .tab-btn.active {
+      color: #0d9488;
+      border-bottom-color: #0d9488;
+      font-weight: 900;
+      background: linear-gradient(180deg, transparent 0%, rgba(204, 251, 241, 0.35) 100%);
+    }
+    .filter-select {
+      background: #ffffff;
+      border: 1px solid #d8e1eb;
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .filter-select:focus {
+      border-color: #0d9488;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+    .modal-backdrop { animation: fadeIn 0.18s ease; }
+    .modal-box { animation: popUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes popUp { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .scroll-top-btn {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: 46px;
+      height: 46px;
+      border-radius: 9999px;
+      background: rgba(13, 148, 136, 0.18);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #0f766e;
+      border: 1px solid rgba(13, 148, 136, 0.3);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 45;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.16);
+      transition: all 0.2s ease;
+    }
+    .scroll-top-btn:hover {
+      background: rgba(13, 148, 136, 0.3);
+      transform: translateY(-3px);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.ai-output-wrap {
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+    }
+    .ai-output-wrap.ai-updating {
+      opacity: 0.42;
+      transform: translateY(3px);
+      filter: blur(0.6px);
+    }
+    .ai-output-wrap.ai-reveal {
+      animation: aiReveal 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes aiReveal {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ai-shimmer-bar {
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.08) 0%, #6366f1 50%, rgba(20, 184, 166, 0.08) 100%);
+      background-size: 200% 100%;
+      animation: aiShimmer 1.2s linear infinite;
+    }
+    @keyframes aiShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake-error { animation: shakeError 0.36s ease; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== بوابة تسجيل الدخول الآمنة ==================== -->
+  <section id="loginScreen" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div id="loginCard" class="card w-full max-w-md overflow-hidden shadow-2xl border-slate-200/95">
+      <div class="h-1.5 w-full bg-gradient-to-l from-teal-600 via-emerald-500 to-teal-700"></div>
+      <div class="p-6 sm:p-8 space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-600 text-white flex items-center justify-center shadow-lg">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+            </svg>
+          </div>
+          <h1 class="text-lg sm:text-xl font-black text-slate-900 leading-snug">
+            نظام التحكم المركزي لمؤشرات قياس الأداء للفرق الميدانية
+          </h1>
+          <p class="text-xs font-bold text-teal-700">إدارة المرافق | تجمع الأحساء الصحي</p>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+          <div class="space-y-1.5">
+            <label for="loginUsername" class="block text-xs font-extrabold text-slate-700">اسم المستخدم</label>
+            <input type="text" id="loginUsername" required autocomplete="username" dir="ltr"
+              placeholder=""
+              class="filter-select w-full py-2.5 px-3.5 text-sm text-left font-bold" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="loginPassword" class="block text-xs font-extrabold text-slate-700">كلمة المرور</label>
+            <div class="relative">
+              <input type="password" id="loginPassword" required autocomplete="current-password" dir="ltr"
+                placeholder="••••••••"
+                class="filter-select w-full py-2.5 pl-3.5 pr-10 text-sm text-left font-bold" />
+              <button type="button" onclick="togglePasswordVisibility()" title="إظهار / إخفاء كلمة المرور"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-700 text-sm px-1">
+              </button>
+            </div>
+          </div>
+
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer select-none">
+            <input type="checkbox" id="loginRemember" class="accent-teal-600 rounded w-3.5 h-3.5" />
+            <span>حفظ تسجيل الدخول على هذا الجهاز (7 أيام)</span>
+          </label>
+
+          <div id="loginError" class="hidden rounded-xl bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 text-xs font-extrabold"></div>
+
+          <button type="submit" id="loginSubmitBtn"
+            class="w-full py-3 rounded-xl bg-gradient-to-l from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white text-sm font-black shadow-md transition flex items-center justify-center gap-2 disabled:opacity-60">
+            <span>تسجيل الدخول</span>
+            <span>←</span>
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-slate-100 text-center space-y-1">
+          <p class="text-[11px] font-bold text-slate-500">الدخول مخصص للإدارة العليا ومشرفي ومهندسي الأقسام</p>
+          <p class="text-[10px] font-semibold text-slate-400">تُعرض البيانات والمؤشرات تلقائياً وفق نطاق الصلاحية المعتمدة لكل حساب</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== غلاف النظام الرئيسي (مخفي قبل تسجيل الدخول) ==================== -->
+  <div id="appShell" class="hidden pb-12">
+
+  <!-- مؤشر التحميل -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/20 backdrop-blur-sm">
+    <div class="bg-white/95 border border-slate-200 rounded-3xl px-8 py-6 text-center shadow-2xl max-w-sm mx-4">
+      <div class="w-12 h-12 border-4 border-teal-100 border-t-teal-600 rounded-full animate-spin mx-auto mb-3"></div>
+      <p class="font-extrabold text-slate-800 text-sm">جارٍ تحديث البيانات...</p>
+      <p class="text-xs text-slate-500 mt-1">الرجاء الإنتظار ، جارٍ بناء المؤشرات وتحليل الأداء</p>
+    </div>
+  </div>
+
+  <!-- ==================== الشريط العلوي والتبويبات الـ 5 ==================== -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 pt-3 pb-0">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 pb-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm sm:text-lg lg:text-xl font-black text-slate-900 tracking-tight truncate">
+              نظام التحكم المركزي لمؤشرات قياس الأداء للفرق الميدانية
+            </h1>
+            <span id="headerScopePill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-black bg-teal-50 text-teal-800 border border-teal-200 shrink-0"></span>
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5 text-[11px] sm:text-xs text-slate-500 font-semibold">
+            <span id="liveDot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse"></span>
+            <span id="syncMetaText" class="truncate">متابعة البلاغات بشكل لحظي • متصل</span>
+          </div>
+        </div>
+
+        <!-- عناصر التحكم العليا -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div id="userRoleBadge" class="bg-indigo-50 border border-indigo-200/90 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold text-indigo-800 flex items-center gap-1.5"></div>
+          <div class="bg-slate-50 border border-slate-200/90 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+            <span class="text-teal-600"></span>
+            <span id="liveClock">--:--:--</span>
+          </div>
+          <div class="hidden sm:flex bg-slate-50 border border-slate-200/90 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 items-center gap-1.5">
+            <span></span>
+            <span id="headerDateText">--</span>
+          </div>
+          <button onclick="fetchLiveData(false)" title="تحديث البيانات" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold shadow-sm transition flex items-center gap-1">
+            <span></span><span>تحديث</span>
+          </button>
+          <button onclick="logoutUser()" title="تسجيل الخروج" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold transition flex items-center gap-1">
+            <span></span><span>خروج</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط التبويبات الـ 5 بالترتيب المطلوب -->
+      <nav class="flex items-center gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar border-t border-slate-100" id="mainTabsNav">
+        <button class="tab-btn active" data-tab="overview">التحليلات</button>
+        <button class="tab-btn" data-tab="master">سجل أوامر العمل<span id="tabMasterCount" class="mr-1 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-600">0</span></button>
+        <button class="tab-btn" data-tab="durations">المدد الزمنية <span id="tabDurCount" class="mr-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-700">0</span></button>
+        <button class="tab-btn" data-tab="approvals">الاعتماد الإداري <span id="tabAppCount" class="mr-1 px-1.5 py-0.5 text-[10px] rounded-full bg-rose-100 text-rose-700">0</span></button>
+        <button class="tab-btn" data-tab="achievement">إنجاز الكوادر الميدانية</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-3 sm:px-6 pt-4 space-y-5">
+
+    <!-- تنبيهات الاتصال -->
+    <div id="alertBanner" class="hidden card border-amber-300 bg-amber-50 text-amber-900 p-3.5 text-xs sm:text-sm font-bold"></div>
+
+    <!-- ==================== شريط الفلاتر المرن والمتجاوب للجوال ==================== -->
+    <section class="card p-3 sm:p-4 space-y-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 min-w-[180px]">
+          <input type="text" id="deepSearchInput" placeholder="البحث السريع (رقم الأمر، الفني، الموقع، الخدمة، التقرير...)" class="filter-select w-full pr-8" />
+          <span class="absolute right-2.5 top-2.5 text-slate-400 text-xs">🔍</span>
+        </div>
+
+        <select id="fPeriod" class="filter-select">
+          <option value="all">كل الفترات</option>
+          <option value="month" selected>الشهر الحالي</option>
+          <option value="30d">آخر 30 يوماً</option>
+          <option value="7d">آخر 7 أيام</option>
+          <option value="yesterday">أمس</option>
+          <option value="today">اليوم</option>
+        </select>
+
+        <button onclick="toggleMobileFilters()" id="mobileFiltersToggleBtn" class="md:hidden filter-select bg-teal-50 border-teal-200 text-teal-800 flex items-center gap-1.5">
+          <span>⚙️ الفلاتر</span>
+          <span id="activeFiltersCounter" class="hidden px-1.5 py-0.5 rounded-full bg-teal-600 text-white text-[10px]">0</span>
+        </button>
+
+        <span id="activeCountBadge" class="text-[11px] sm:text-xs font-black text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1.5 rounded-xl">0 أمر عمل</span>
+        <button onclick="resetAllFilters()" class="text-[11px] sm:text-xs font-bold text-rose-600 hover:bg-rose-50 px-2.5 py-1.5 rounded-xl border border-rose-200 transition">إعادة ضبط</button>
+      </div>
+
+      <div id="advancedFiltersPanel" class="hidden md:grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9 gap-2 pt-2 border-t border-slate-100">
+        <select id="fDept" class="filter-select w-full"><option value="">كل الأقسام</option></select>
+        <select id="fPriority" class="filter-select w-full">
+          <option value="">كل الأولويات</option>
+          <option value="high">🔴 مرتفعة</option>
+          <option value="medium">🟠 متوسطة</option>
+          <option value="low">🟢 منخفضة</option>
+        </select>
+        <select id="fStatus" class="filter-select w-full">
+          <option value="">كل الحالات</option>
+          <option value="done">🟢 تم إنجاز العمل</option>
+          <option value="parts">🔴 بحاجة إلى مواد</option>
+          <option value="transfer">🟠 تحويل لقسم آخر</option>
+          <option value="pending">🟡 معلق / أخرى</option>
+        </select>
+        <select id="fMaintType" class="filter-select w-full">
+          <option value="">كل أنواع الصيانة</option>
+          <option value="PPM">صيانة وقائية (PPM)</option>
+          <option value="CM">صيانة تصحيحية (CM)</option>
+          <option value="EMERG">صيانة طارئة فقط</option>
+        </select>
+        <select id="fShift" class="filter-select w-full">
+          <option value="">كل الشفتات</option>
+          <option value="A">شفت صباحي (A)</option>
+          <option value="B">شفت مسائي (B)</option>
+          <option value="C">شفت ليلي (C)</option>
+        </select>
+        <select id="fLoc" class="filter-select w-full"><option value="">كل المواقع</option></select>
+        <select id="fFloor" class="filter-select w-full"><option value="">كل الأدوار</option></select>
+        <select id="fTech" class="filter-select w-full"><option value="">كل الفنيين</option></select>
+        <label id="isolateServicesWrap" class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-slate-600 bg-slate-50 border border-slate-200 px-2.5 py-1.5 rounded-xl cursor-pointer select-none">
+          <input type="checkbox" id="isolateServicesToggle" class="accent-teal-600 rounded">
+          <span>عزل قسم الخدمات</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- التبويب 1: التحليلات                                                    -->
+    <!-- ====================================================================== -->
+    <div id="tab-overview" class="tab-panel space-y-5">
+
+      <!-- 1. صف البطاقات الخمس الرئيسية -->
+      <section class="grid grid-cols-2 lg:grid-cols-5 gap-3" id="topFiveKpis"></section>
+
+      <!-- 2. بطاقة الملخص التنفيذي والتحليلات التنبؤية -->
+      <section class="card p-4 sm:p-5 border-t-4 border-t-indigo-500 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-base shadow-sm shrink-0">📝</div>
+          <h2 class="text-sm sm:text-base font-black text-slate-900">الملخص التنفيذي والتحليلات التنبؤية</h2>
+        </div>
+
+<!-- مخرجات Groq AI المباشرة -->
+        <div id="groqOutputBox" class="rounded-2xl border border-indigo-200/80 bg-gradient-to-l from-indigo-50/70 to-violet-50/50 p-4 space-y-2.5 overflow-hidden">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-black text-indigo-900">
+              <span>⚡</span><span>التوصيات والتشخيص</span>
+            </div>
+            <span id="groqSyncDot" class="hidden inline-flex items-center gap-1.5 text-[10px] font-bold text-indigo-500">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping"></span>
+              <span>جارٍ التحديث...</span>
+            </span>
+          </div>
+          <div id="groqProgressBar" class="hidden ai-shimmer-bar"></div>
+          <div id="groqOutputText" class="ai-output-wrap space-y-1.5 text-xs sm:text-sm leading-7 text-slate-800 font-semibold"></div>
+        </div>
+
+        <!-- البطاقات التنفيذية التنبؤية الثلاث -->
+        <div id="execPredictiveGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- 3. توزيع أوامر العمل حسب القسم + التدفق اليومي لأوامر العمل -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="cardDeptDist" class="card p-4 sm:p-5 lg:col-span-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-black text-slate-800">توزيع أوامر العمل حسب القسم</h2>
+            <span id="deptDistCountTag" class="text-[11px] font-bold text-slate-400">-- أقسام</span>
+          </div>
+          <div id="deptDistributionBars" class="space-y-3.5"></div>
+        </div>
+
+        <div id="cardDailyFlow" class="card p-4 sm:p-5 lg:col-span-7 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-black text-slate-800">مسار التوثيق الميداني لأوامر العمل</h2>
+            <span id="dailyFlowMeta" class="text-[11px] font-bold text-slate-400">حسب التاريخ</span>
+          </div>
+          <div class="h-60 sm:h-64 w-full"><canvas id="dailyFlowChart"></canvas></div>
+        </div>
+      </section>
+
+      <!-- 4. حالة الأوامر والأولوية + أعلى المواقع بلاغاً + أوامر المتابعة الفورية -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-3 space-y-4">
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-sm font-black text-slate-800 mb-3.5">حالة أوامر العمل</h2>
+            <div id="statusBreakdownBox" class="space-y-2.5"></div>
+          </div>
+          <div class="card p-4 sm:p-5">
+            <h2 class="text-sm font-black text-slate-800 mb-3">توزيع الأولوية</h2>
+            <div id="priorityBreakdownBox" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-5">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-800">كثافة التواجد الميداني حسب المواقع</h2>
+            <span class="text-[11px] font-bold text-slate-400">مع أكثر الأدوار تكراراً</span>
+          </div>
+          <div id="topLocationsDetailedList" class="space-y-3 max-h-[430px] overflow-y-auto custom-scroll pl-1"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-800">أوامر تتطلب متابعة فورية</h2>
+            <span id="urgentFollowupCount" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">0</span>
+          </div>
+          <div id="urgentFollowupList" class="space-y-2.5 max-h-[430px] overflow-y-auto custom-scroll pl-1 flex-1"></div>
+        </div>
+      </section>
+
+      <!-- 5. تحليل مؤشرات الأداء الرئيسية للأقسام (9 بطاقات + التوصيات لكل قسم) -->
+      <section id="sectionDeptCompare" class="card p-4 sm:p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-base">📊</span>
+            <h2 id="deptSectionTitle" class="text-sm sm:text-base font-black text-slate-900">تحليل مؤشرات الأداء الرئيسية للأقسام</h2>
+          </div>
+          <span id="deptCompareMeta" class="text-[11px] font-bold text-slate-400">مقارنة لحظية بين الأقسام</span>
+        </div>
+
+        <div id="deptNineCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+        <div id="deptStrategyWrap" class="pt-3 border-t border-slate-100">
+          <h3 id="deptStrategySubHeading" class="text-sm font-black text-slate-800 mb-3 flex items-center gap-2">
+            <span>🎯</span>
+            <span>الخلاصة الإدارية التحليلية والتوصيات الاستراتيجية لكل قسم</span>
+          </h3>
+          <div id="deptStrategicSummaryGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- 6. مؤشرات قياس الأداء للفرق الميدانية (8 بطاقات + ROI + تقويم PPM) -->
+      <section class="card p-4 sm:p-5 space-y-5">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-base">⚙️</span>
+          <h2 class="text-sm sm:text-base font-black text-slate-900">مؤشرات قياس الأداء للفرق الميدانية</h2>
+        </div>
+
+        <div id="fieldEightCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <div class="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-black text-slate-800">مؤشر العائد من الصيانة الوقائية واستقرار المنشأة بمرور الوقت</h3>
+              <p class="text-[11px] text-slate-500">يقيس الفعالية اليومية الاستباقية (PPM) في تقليل الأعطال الطارئة وتحسين الاستقرار</p>
+            </div>
+            <span id="roiAvgBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">متوسط الاستقرار: --%</span>
+          </div>
+          <div class="h-56 w-full"><canvas id="roiDailyChart"></canvas></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-black text-slate-800">توزيع الصيانة الوقائية (PPM) زمنياً على أيام الشهر والأقسام</h3>
+            <span id="ppmDaysCountBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700">0 يوم نشط</span>
+          </div>
+          <div id="ppmCalendarGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- 7. الأدوار الأكثر استنزافاً + إنتاجية الفنيين + عدالة الشفتات -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-4">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-800">المواقع / الأصول الأكثر استنزافاً</h2>
+            <span class="text-[11px] font-bold text-slate-400">أعلى 8</span>
+          </div>
+          <div id="topFloorsDrainList" class="space-y-3"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-4">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-black text-slate-800">أكثر 10 فنيين إنتاجية (المنجز مقابل المعلق)</h2>
+            <span id="activeTechsPill" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">-- فني</span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-semibold mb-3">اضغط على أي فني لاستعراض تفاصيل إنجازه والمواقع التي يغطيها</p>
+          <div id="techProductivityBars" class="space-y-2.5 max-h-[340px] overflow-y-auto custom-scroll pl-1"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-4">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-800">الشفتات وتغطية حجم التشغيل</h2>
+            <span class="text-[11px] font-bold text-slate-400">A / B / C</span>
+          </div>
+          <div id="shiftsFairnessBox" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- 8. إنذار مبكر للأعطال المتكررة (آخر 48 ساعة) -->
+      <section class="card p-4 sm:p-5 border-r-4 border-r-rose-500 bg-rose-50/25">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-rose-800 flex items-center gap-2">
+              <span>🚨</span>
+              <span>إنذار مبكر للأعطال المتكررة (آخر 48 ساعة)</span>
+            </h2>
+            <p class="text-[11px] text-rose-700/75 font-semibold mt-0.5">(مستثنى الصيانة الوقائية) • اضغط على أي بطاقة موقع لاستعراض تفاصيل الأعطال المتكررة</p>
+          </div>
+          <span id="alert48hCountBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700">0 تنبيه</span>
+        </div>
+        <div id="alert48hGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- 9. تنبيهات الأعطال المتكررة خلال 7 أيام -->
+      <section class="card p-4 sm:p-5 border-r-4 border-r-amber-500 bg-amber-50/20">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-amber-900 flex items-center gap-2">
+              <span>⚠️</span>
+              <span>تنبيهات الأعطال المتكررة خلال 7 أيام</span>
+            </h2>
+            <p class="text-[11px] text-amber-800/75 font-semibold mt-0.5">(مستثنى الصيانة الوقائية) • اضغط على أي بطاقة موقع لعرض جميع أوامر العمل المتكررة</p>
+          </div>
+          <span id="alert7dCountBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700">0 حالة</span>
+        </div>
+        <div id="alert7dGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div class="mt-3 text-center">
+          <button id="toggleAll7dBtn" onclick="toggleExpand('alert7d')" class="hidden text-xs font-extrabold text-amber-800 bg-amber-100 hover:bg-amber-200 px-4 py-1.5 rounded-xl transition"></button>
+        </div>
+      </section>
+
+      <!-- 10. تحليل الأوامر المحولة بين الأقسام -->
+      <section class="card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+            <span>🔁</span>
+            <span>تحليل الأوامر المحوّلة بين الأقسام (تحويل لقسم آخر)</span>
+          </h2>
+          <span id="transferredCountBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-violet-100 text-violet-700">0 أمر محوّل</span>
+        </div>
+        <div id="transferredAnalysisGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- 11. استنزاف الوقت الميداني + استنزاف الأصول التراكمي -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h2 class="text-sm font-black text-slate-900">⏳ تحليل استنزاف الوقت الميداني</h2>
+              <p class="text-[11px] text-slate-500">المهام التي استنزفت أكبر قدر من وقت الفنيين فعلياً بالميدان</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">ساعات تقديرية</span>
+          </div>
+          <div id="timeDrainList" class="space-y-3"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h2 class="text-sm font-black text-slate-900">📚 تحليل استنزاف الأصول التراكمي</h2>
+              <p class="text-[11px] text-slate-500">(مستثنى الوقائي) • اضغط على أي موقع لعرض تفاصيل أعطاله بالكامل</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">مراقبة هندسية</span>
+          </div>
+          <div id="assetDrainList" class="space-y-2.5 max-h-[320px] overflow-y-auto custom-scroll pl-1"></div>
+        </div>
+      </section>
+
+      <!-- 12. أعلى 5 خدمات للمخزون + المقارنة الأسبوعية + تفاصيل المواد -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-4">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <h2 class="text-sm font-black text-slate-900">🛠️ أعلى 5 خدمات طلباً (للمخزون)</h2>
+            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">بدون الوقائي</span>
+          </div>
+          <div id="top5InventoryServices" class="space-y-3"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-black text-slate-900">📈 المقارنة الأسبوعية للبلاغات</h2>
+            <span id="weeklyDeltaBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">--</span>
+          </div>
+          <div class="h-52 w-full"><canvas id="weeklyCompareChart"></canvas></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-black text-slate-900">📦 تفاصيل البلاغات بانتظار مواد</h2>
+            <span id="partsDetailCount" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">0</span>
+          </div>
+          <div id="partsDetailList" class="space-y-2 max-h-[260px] overflow-y-auto custom-scroll pl-1 flex-1"></div>
+          <button onclick="switchTab('approvals')" class="mt-2.5 w-full py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 transition">عرض الكل في الاعتماد الإداري</button>
+        </div>
+      </section>
+
+      <!-- 13. خريطة حرارية + مقارنة الجهد المنخفض + توازن الأحمال -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-5">
+          <h2 class="text-sm font-black text-slate-900 mb-3.5">🗓️ خريطة حرارية لأوقات الذروة (اليوم × الساعة)</h2>
+          <div id="peakHeatmapBox" class="overflow-x-auto custom-scroll"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-black text-slate-900">🔎 مقارنة الجهد المنخفض مع المدة</h2>
+              <p class="text-[10px] text-slate-500">أعطال بجهد منخفض استغرقت وقتاً أطول من المعتاد</p>
+            </div>
+            <span id="lowEffLongCount" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">0</span>
+          </div>
+          <div id="lowEffLongList" class="space-y-2 max-h-[270px] overflow-y-auto custom-scroll pl-1 flex-1"></div>
+          <button onclick="switchTab('durations')" class="mt-2.5 w-full py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-xs font-extrabold text-amber-800 transition">استعراض كافة الحالات في المدد الزمنية</button>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-3">
+          <h2 class="text-sm font-black text-slate-900 mb-3.5">⚖️ توازن الأحمال داخل القسم والشفت</h2>
+          <div id="deptShiftBalanceList" class="space-y-2.5 max-h-[300px] overflow-y-auto custom-scroll pl-1"></div>
+        </div>
+      </section>
+
+      <!-- 14. مقارنة الأداء بين مواقع العمل + مؤشر جودة التوثيق الفني -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-8">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-900">🏥 مقارنة الأداء بين مواقع العمل</h2>
+            <span id="sitesTableCount" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0 موقع</span>
+          </div>
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-xs text-right border-collapse min-w-[600px]">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 font-extrabold bg-slate-50/80">
+                  <th class="p-2.5">موقع العمل</th>
+                  <th class="p-2.5 text-center">إجمالي البلاغات</th>
+                  <th class="p-2.5 text-center">نسبة الإنجاز</th>
+                  <th class="p-2.5 text-center">الإنجاز السريع</th>
+                  <th class="p-2.5 text-center">نسبة الوقائي</th>
+                  <th class="p-2.5 text-center">نسبة الطوارئ</th>
+                  <th class="p-2.5 text-center">انتظار المواد</th>
+                </tr>
+              </thead>
+              <tbody id="sitesComparisonBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-4 flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-black text-slate-900 mb-1">📝 مؤشر جودة التوثيق الفني</h2>
+            <p class="text-[11px] text-slate-500 mb-4">نسبة البلاغات المزوّدة بتقرير فني أو ملاحظات تشغيلية</p>
+            <div id="docQualityBox"></div>
+          </div>
+          <div id="docQualitySplit" class="grid grid-cols-2 gap-3 mt-4"></div>
+        </div>
+      </section>
+
+      <!-- 15. أيام العمل مقابل عطلة نهاية الأسبوع + الأعطال التقنية الأكثر تكراراً بالتقارير الفنية -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-5">
+          <h2 class="text-sm font-black text-slate-900 mb-3.5">📆 مقارنة أيام العمل الرسمية مقابل عطلة نهاية الأسبوع</h2>
+          <div id="workdaysVsWeekendBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h2 class="text-sm font-black text-slate-900">🛑 الأعطال والشكاوى الأكثر تكراراً بالتقارير الفنية</h2>
+              <p class="text-[11px] text-slate-500">تحليل يصنف الأعطال المتكررة في التقارير الفنية</p>
+            </div>
+            <span id="smartNotesTotalBadge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0 تقرير فني مصنف</span>
+          </div>
+          <div id="topNotesKeywordsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- 16. مراقب المناطق الحساسة والحرجة -->
+      <section class="card p-4 sm:p-5 border-t-4 border-t-rose-500">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+            <span>🛡️</span>
+            <span>مراقب المناطق الحساسة والحرجة (الطوارئ، العناية المركزة، العمليات، الأورام، الكلى)</span>
+          </h2>
+          <span id="criticalAreaBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-50 text-rose-700 border border-rose-200">0 أمر حرج</span>
+        </div>
+        <div id="criticalAreasKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- 17. مؤشر الإصلاح من المرة الأولى (FTFR) + الحالات الشاذة في المدة -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-black text-slate-900">✅ مؤشر الإصلاح من المرة الأولى</h2>
+              <p class="text-[10px] text-slate-500">تحليل للأعطال التصحيحية فقط (مستثنى الصيانة الوقائية)</p>
+            </div>
+            <span id="ftfrBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">--%</span>
+          </div>
+          <div id="ftfrSummaryCards" class="grid grid-cols-2 gap-3"></div>
+          <div>
+            <p class="text-xs font-extrabold text-slate-600 mb-2">الخدمات الأعلى في إعادة العمل خلال 7 أيام:</p>
+            <div id="reworkServicesList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-6 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-black text-slate-900">📉 تحليل الحالات الشاذة في مدة الإنجاز</h2>
+            <span id="anomalyDurationBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">0 حالة</span>
+          </div>
+          <div id="anomalyDurationList" class="space-y-2 max-h-[290px] overflow-y-auto custom-scroll pl-1 flex-1"></div>
+          <button onclick="switchTab('durations')" class="mt-3 w-full py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 transition">عرض كل الحالات في تبويب المدد الزمنية</button>
+        </div>
+      </section>
+
+      <!-- 18. صافي تراكم البلاغات اليومي + العبء المرجّح بالجهد والوقت -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-6">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-900">📉 مؤشر صافي تراكم البلاغات اليومي</h2>
+            <span class="text-[11px] font-bold text-slate-400">وارد مقابل مغلق يومياً</span>
+          </div>
+          <div id="dailyNetBacklogList" class="space-y-2 max-h-[320px] overflow-y-auto custom-scroll pl-1"></div>
+        </div>
+
+        <div class="card p-4 sm:p-5 lg:col-span-6">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-900">📊 مؤشر العبء المرجّح بالجهد والوقت</h2>
+            <span class="text-[11px] font-bold text-slate-400">الوزن = الساعات × معامل الجهد</span>
+          </div>
+          <div id="weightedGridWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div id="weightedDeptWrap">
+              <p class="text-xs font-extrabold text-slate-500 mb-2">حسب القسم</p>
+              <div id="weightedDeptList" class="space-y-2.5"></div>
+            </div>
+            <div>
+              <p class="text-xs font-extrabold text-slate-500 mb-2">أعلى المواقع وزناً</p>
+              <div id="weightedSiteList" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 19. معوقات التنفيذ + نسبة التحويلات الصادرة لكل قسم -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="cardObstacles" class="card p-4 sm:p-5 lg:col-span-6">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-900">🚧 تحليل معوقات التنفيذ الإدارية والتشغيلية</h2>
+            <span id="obstaclesTotalBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800">0 معوق</span>
+          </div>
+          <div id="obstaclesBreakdownList" class="space-y-3"></div>
+        </div>
+
+        <div id="cardTransferRateByDept" class="card p-4 sm:p-5 lg:col-span-6">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-sm font-black text-slate-900">📤 نسبة التحويلات الصادرة لكل قسم</h2>
+            <span class="text-[11px] font-bold text-slate-400">نسبة الأوامر المحوّلة من إجمالي القسم</span>
+          </div>
+          <div id="transferRateByDeptList" class="space-y-3"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- التبويب 2: السجل المركزي الموحد                                          -->
+    <!-- ====================================================================== -->
+    <div id="tab-master" class="tab-panel hidden space-y-4">
+      <div class="card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-slate-900">📋 السجل المركزي الموحد لأوامر العمل</h2>
+            <p class="text-xs text-slate-500">اضغط على أي سجل لعرض التقرير الفني الكامل وتفاصيل أمر العمل</p>
+          </div>
+          <select id="pageSizeSelect" class="filter-select">
+            <option value="25">25 صف / صفحة</option>
+            <option value="50" selected>50 صف / صفحة</option>
+            <option value="100">100 صف / صفحة</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-right border-collapse min-w-[820px]">
+            <thead class="bg-slate-50 text-slate-700 font-extrabold sticky top-0 z-10 border-b border-slate-200">
+              <tr>
+                <th class="p-2.5 cursor-pointer hover:bg-slate-100" onclick="sortTable('dt')">التاريخ ⇅</th>
+                <th class="p-2.5 cursor-pointer hover:bg-slate-100" onclick="sortTable('d')">القسم ⇅</th>
+                <th class="p-2.5 cursor-pointer hover:bg-slate-100" onclick="sortTable('wo')">رقم أمر العمل ⇅</th>
+                <th class="p-2.5 cursor-pointer hover:bg-slate-100" onclick="sortTable('loc')">الموقع / الدور ⇅</th>
+                <th class="p-2.5 cursor-pointer hover:bg-slate-100" onclick="sortTable('srv')">الخدمة ⇅</th>
+                <th class="p-2.5 cursor-pointer hover:bg-slate-100" onclick="sortTable('tc')">الفني ⇅</th>
+                <th class="p-2.5 text-center">الشفت</th>
+                <th class="p-2.5 text-center">الأولوية</th>
+                <th class="p-2.5 text-center">الجهد</th>
+                <th class="p-2.5 text-center">مدة الإنجاز</th>
+                <th class="p-2.5 text-center">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="detailTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p id="paginationInfo" class="text-xs font-bold text-slate-500">عرض 0 من 0</p>
+          <div class="flex items-center gap-2">
+            <button id="prevPageBtn" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40">السابق</button>
+            <span id="pageIndicator" class="text-xs font-black text-slate-700 px-2">1 / 1</span>
+            <button id="nextPageBtn" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40">التالي</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- التبويب 3: المدد الزمنية                                                 -->
+    <!-- ====================================================================== -->
+    <div id="tab-durations" class="tab-panel hidden space-y-4">
+      <div class="card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-slate-900">⚠️ سجل الحالات الشاذة في المدد الزمنية والأعطال الممتدة</h2>
+            <p class="text-xs text-slate-500">يشمل المهام منخفضة الجهد التي استغرقت وقتاً طويلاً، والمهام التي تجاوزت 3 ساعات</p>
+          </div>
+          <span id="durTabSummary" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800">0 سجل</span>
+        </div>
+        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-right border-collapse min-w-[780px]">
+            <thead class="bg-amber-50/70 text-slate-700 font-extrabold border-b border-slate-200">
+              <tr>
+                <th class="p-2.5">التاريخ</th>
+                <th class="p-2.5">رقم الأمر</th>
+                <th class="p-2.5">القسم</th>
+                <th class="p-2.5">الموقع / الدور</th>
+                <th class="p-2.5">الخدمة</th>
+                <th class="p-2.5">الفني</th>
+                <th class="p-2.5 text-center">الجهد</th>
+                <th class="p-2.5 text-center">المدة الفعلية</th>
+                <th class="p-2.5 text-center">التصنيف</th>
+              </tr>
+            </thead>
+            <tbody id="durationsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- التبويب 4: الاعتماد الإداري                                              -->
+    <!-- ====================================================================== -->
+    <div id="tab-approvals" class="tab-panel hidden space-y-4">
+      <div class="card p-4 sm:p-5 space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-black text-slate-900">📑 أوامر العمل بانتظار الاعتماد الإداري والمتابعة (مواد / محولة / معلقة)</h2>
+            <p class="text-xs text-slate-500">جميع البلاغات غير المغلقة مرتبة حسب عمر التذكرة بالأيام</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="appOver7Badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200">🔴 +7 أيام: 0</span>
+            <span id="appOver3Badge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200">🟡 +3 أيام: 0</span>
+            <span id="appTabSummary" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700">0 أمر</span>
+          </div>
+        </div>        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-right border-collapse min-w-[780px]">
+            <thead class="bg-rose-50/70 text-slate-700 font-extrabold border-b border-slate-200">
+              <tr>
+                <th class="p-2.5">التاريخ</th>
+                <th class="p-2.5 text-center">العمر (أيام)</th>
+                <th class="p-2.5">رقم الأمر</th>
+                <th class="p-2.5">القسم</th>
+                <th class="p-2.5">الموقع / الدور</th>
+                <th class="p-2.5">الخدمة</th>
+                <th class="p-2.5">الفني</th>
+                <th class="p-2.5 text-center">الأولوية</th>
+                <th class="p-2.5 text-center">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="approvalsTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- التبويب 5 (الأخير): الإنجاز                                              -->
+    <!-- ====================================================================== -->
+    <div id="tab-achievement" class="tab-panel hidden space-y-4">
+      <div class="card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-black text-slate-900">📊 ترتيب إنجاز الكوادر الميدانية</h2>
+            <p class="text-xs text-slate-500">اضغط على أي فني لعرض بطاقة أدائه وتغطيته للمواقع</p>
+          </div>
+          <span id="achTechTotal" class="text-xs font-extrabold px-3 py-1 rounded-full bg-teal-50 text-teal-700">-- فني</span>
+        </div>
+        <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-200">
+          <table class="w-full text-xs text-right border-collapse min-w-[680px]">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-extrabold">
+              <tr>
+                <th class="p-3">#</th>
+                <th class="p-3">اسم الفني / المشرف</th>
+                <th class="p-3">القسم</th>
+                <th class="p-3 text-center">إجمالي المهام</th>
+                <th class="p-3 text-center">المنجز</th>
+                <th class="p-3 text-center">المتراكم / المعلق</th>
+                <th class="p-3 text-center">نسبة الإنجاز</th>
+                <th class="p-3 text-center">الساعات التقديرية</th>
+              </tr>
+            </thead>
+            <tbody id="achTechTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <footer class="text-center text-xs text-slate-400 pt-2 font-semibold">
+      نظام التحكم المركزي لمؤشرات قياس الأداء للفرق الميدانية | إدارة المرافق | تجمع الأحساء الصحي
+    </footer>
+  </main>
+
+  <!-- ==================== 1. نافذة تفاصيل أمر عمل مفرد ==================== -->
+  <div id="recordModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-3 sm:p-4" onclick="if(event.target===this) closeModal('recordModal')">
+    <div class="modal-box bg-white border border-slate-200 rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="min-w-0">
+          <h3 id="modalTitle" class="text-base sm:text-lg font-black text-slate-900 truncate">تفاصيل أمر العمل</h3>
+          <p id="modalSub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('recordModal')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-black shrink-0">✕</button>
+      </div>
+      <div id="modalContent" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+        <p class="text-[11px] font-extrabold text-slate-500 mb-1">التقرير الفني / الملاحظات:</p>
+        <p id="modalNotes" class="text-sm text-slate-800 leading-7 font-semibold"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. نافذة تفاصيل الفني ==================== -->
+  <div id="techModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-3 sm:p-4" onclick="if(event.target===this) closeModal('techModal')">
+    <div class="modal-box bg-white border border-slate-200 rounded-[26px] max-w-lg w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-white">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <svg class="w-6 h-6 text-teal-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+          </svg>
+          <div class="min-w-0">
+            <h3 id="techModalName" class="text-lg font-black text-slate-900 truncate">--</h3>
+            <p id="techModalDept" class="text-[11px] font-bold text-slate-400 truncate"></p>
+          </div>
+        </div>
+        <button onclick="closeModal('techModal')" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 text-lg font-bold flex items-center justify-center transition">✕</button>
+      </div>
+
+      <div class="p-5 space-y-5 overflow-y-auto custom-scroll">
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/75 p-3 sm:p-4 text-center">
+            <p class="text-[11px] sm:text-xs font-extrabold text-emerald-800">نسبة الإنجاز</p>
+            <p id="techModalCloseRate" class="text-xl sm:text-2xl font-black text-emerald-700 mt-1">--%</p>
+          </div>
+          <div class="rounded-2xl border border-amber-200 bg-amber-50/75 p-3 sm:p-4 text-center">
+            <p class="text-[11px] sm:text-xs font-extrabold text-amber-800">بلاغات مفتوحة</p>
+            <p id="techModalOpenCount" class="text-xl sm:text-2xl font-black text-amber-800 mt-1">0</p>
+          </div>
+          <div class="rounded-2xl border border-blue-200 bg-blue-50/75 p-3 sm:p-4 text-center">
+            <p class="text-[11px] sm:text-xs font-extrabold text-blue-800">استجابة الطوارئ</p>
+            <p id="techModalEmergRate" class="text-xl sm:text-2xl font-black text-blue-700 mt-1">--%</p>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-black text-slate-800 mb-3">أكثر المواقع التي يغطيها</h4>
+          <div id="techModalSitesList" class="space-y-2"></div>
+        </div>
+
+        <div id="techModalOpenWrap" class="hidden pt-2 border-t border-slate-100">
+          <h4 class="text-xs font-black text-rose-700 mb-2">البلاغات المفتوحة حالياً للفني</h4>
+          <div id="techModalOpenList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. نافذة التفاصيل التفاعلية (48 ساعة / 7 أيام / الأصول / التقارير) ==================== -->
+  <div id="drillModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-3 sm:p-4" onclick="if(event.target===this) closeModal('drillModal')">
+    <div class="modal-box bg-white border border-slate-200 rounded-[26px] max-w-3xl w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50/60">
+        <div class="min-w-0">
+          <h3 id="drillModalTitle" class="text-base sm:text-lg font-black text-slate-900 truncate">--</h3>
+          <p id="drillModalSub" class="text-xs font-semibold text-slate-500 mt-0.5 truncate">--</p>
+        </div>
+        <button onclick="closeModal('drillModal')" class="w-8 h-8 rounded-full bg-white hover:bg-slate-200 border border-slate-200 text-slate-600 font-black shrink-0">✕</button>
+      </div>
+      <div id="drillModalStats" class="px-5 pt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      <div id="drillModalBody" class="p-5 space-y-2.5 overflow-y-auto custom-scroll flex-1"></div>
+    </div>
+  </div>
+
+  <!-- زر الصعود للأعلى الشفاف الدائري -->
+  <button id="scrollTopBtn" class="scroll-top-btn" title="العودة للأعلى" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5"/>
+    </svg>
+  </button>
+
+  </div><!-- /#appShell -->
+
+  <script>
+    // =========================================================================
+    // 1) الإعدادات وخادم المصادقة والبيانات الآمن (Apps Script v4.0)
+    // =========================================================================
+    const API_URL = "https://script.google.com/macros/s/AKfycbyQ68JXymZrG1ArMx6Lp2naMoOKZNOLXX17KH8zSRm_cb_8GMjNoc7sRas6WEPNDIn8/exec";
+    const AI_PROXY_URL = API_URL;
+    const AUTH_STORAGE_KEY = "marafeq_central_auth_v1";
+    const FETCH_TIMEOUT_MS = 25000;
+
+    Chart.register(ChartDataLabels);
+    Chart.defaults.font.family = "'Cairo', sans-serif";
+    Chart.defaults.font.weight = "700";
+
+    const ARABIC_DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    const ARABIC_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    const DEPT_COLORS = ["#3b82f6", "#14b8a6", "#10b981", "#ec4899", "#f59e0b", "#8b5cf6", "#6366f1", "#06b6d4"];
+
+    const STATE = {
+      rawRecords: [],
+      filteredRecords: [],
+      activeTab: "overview",
+      sortField: "dt",
+      sortDir: "desc",
+      page: 1,
+      pageSize: 50,
+      charts: {},
+      expanded: { alert7d: false },
+      initialLoaded: false,
+      latestDateStr: "",
+      _lastAnalytics: null,
+      mobileFiltersOpen: false,
+      auth: null // { token, user: { username, name, role, dept } }
+    };
+
+    // =========================================================================
+    // 2) قاموس التصنيف الذكي للتقارير الفنية (استبعاد العبارات الروتينية)
+    // =========================================================================
+    const ROUTINE_NOTE_PATTERNS = [
+      /^job\s*done\.?$/i, /^done\.?$/i, /^ok\.?$/i, /^completed\.?$/i, /^fixed\.?$/i,
+      /^work\s*done\.?$/i, /^all\s*ok\.?$/i, /^checked\.?$/i, /^good\.?$/i, /^nil$/i, /^none$/i, /^n\/a$/i,
+      /^تم\s*انجاز(\s*العمل)?$/, /^تم\s*العمل$/, /^تم\s*الاصلاح$/, /^تم\s*التنفيذ$/, /^تم\s*الاغلاق$/,
+      /^تم$/, /^منجز$/, /^مكتمل$/, /^جيد$/, /^ممتاز$/, /^لا\s*يوجد(\s*ملاحظات)?$/, /^تم\s*التشييك$/, /^تم\s*الفحص$/
+    ];
+
+    const TECH_CATEGORIES = [
+      { id: "light",    label: "إضاءة (Light)",            icon: "💡", keys: ["اضاءه","اناره","لمبه","لمبات","كشاف","سبوت","نيون","ليد","ترانس","light","lamp","led","bulb","tube","ballast","lighting"] },
+      { id: "transfer", label: "تحويل لقسم آخر",           icon: "🔁", keys: ["تحويل","محول","لقسم اخر","قسم اخر","تاجيل لقسم","transfer","forward","other dept"] },
+      { id: "fire",     label: "نظام إنذار الحريق",         icon: "🔥", keys: ["حريق","دخان","سموك","انذار الحريق","كاشف","طفايه","fire","smoke","facp","mcp","heat detector","fire alarm"] },
+      { id: "socket",   label: "أفياش وبرايز (Socket)",     icon: "🔌", keys: ["فيش","افياش","بريز","برايز","مقبس","سوكيت","مفتاح كهرب","قاطع","socket","outlet","plug","switch","breaker","power"] },
+      { id: "fan",      label: "مروحة / شفاط (Fan)",        icon: "🌀", keys: ["مروحه","شفاط","اكزوست","سحب هواء","fan","exhaust","blower","ventilation"] },
+      { id: "sensor",   label: "حساس / إنذار (Sensor)",     icon: "📡", keys: ["حساس","سنسور","مستشعر","نداء ممرضات","جرس","انذار","sensor","alarm","buzzer","nurse call","call bell","motion"] },
+      { id: "door",     label: "دفاش وأبواب (Door Closer)", icon: "🚪", keys: ["دفاش","باب","ابواب","قفل","كالون","مفصله","مقبض","مغناطيس","door","closer","lock","hinge","handle","maglock","access"] },
+      { id: "hvac",     label: "تكييف وتبريد (HVAC)",       icon: "❄️", keys: ["مكيف","تكييف","تبريد","حار","بارد","ثرموستات","فريون","فلتر","كمبروسر","hvac","fcu","ahu","ac ","thermostat","cooling","chiller","duct"] },
+      { id: "plumb",    label: "سباكة وتسريب مياه",         icon: "🚰", keys: ["تسريب","تهريب","ماء","مياه","شطاف","خلاط","مغسله","حنفيه","سيفون","انسداد","تصريف","سباكه","leak","water","sink","shattaf","toilet","drain","flush","pipe","valve","mixer"] },
+      { id: "heater",   label: "سخانات ومضخات",             icon: "🌡️", keys: ["سخان","غلايه","مضخه","ضغط","heater","boiler","pump","booster","tank"] },
+      { id: "media",    label: "تلفزيون واتصالات وكاميرات", icon: "📺", keys: ["تلفزيون","ريموت","رسيفر","شاشه","هاتف","تلفون","كاميرا","شبكه","سماعه","tv","remote","phone","cctv","camera","intercom","speaker"] },
+      { id: "parts",    label: "طلب قطع غيار ومواد",        icon: "🧰", keys: ["قطع غيار","مواد","تبديل","تغيير","استبدال","محتاج","يحتاج","مستودع","مشتريات","parts","material","replace","spare","capacitor","bearing"] },
+      { id: "civil",    label: "أثاث ونجارة ومدني",         icon: "🪚", keys: ["كرسي","طاوله","دولاب","خزانه","سرير","دهان","بلاط","سقف","جبس","زجاج","سيلكون","bed","table","chair","cabinet","paint","ceiling","tile","glass","silicone"] },
+      { id: "elevator", label: "مصاعد وميكانيكا",           icon: "🛗", keys: ["مصعد","مصاعد","سير","رمان","موتور","elevator","lift","belt","motor","mechanical"] }
+    ];
+
+    function isRoutineNote(raw) {
+      const cleaned = cleanCell(raw);
+      if (!cleaned || cleaned.length < 2) return true;
+      const n = normAr(cleaned);
+      if (!n || n.length < 2) return true;
+      return ROUTINE_NOTE_PATTERNS.some(rx => rx.test(cleaned) || rx.test(n));
+    }
+
+    function classifyTechnicalNote(rawNote) {
+      if (isRoutineNote(rawNote)) return [];
+      const n = " " + normAr(rawNote) + " ";
+      const matched = [];
+      TECH_CATEGORIES.forEach(cat => {
+        if (cat.keys.some(k => n.includes(normAr(k)))) matched.push(cat);
+      });
+      return matched;
+    }
+
+    // =========================================================================
+    // 3) أدوات التنظيف، تحليل CSV، والتصنيف المعياري
+    // =========================================================================
+    function normAr(text) {
+      return String(text || "")
+        .replace(/[^\u0600-\u06FFa-zA-Z0-9\s\/\-]/g, "")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/ى/g, "ي")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    }
+
+    function toWesternDigits(str) {
+      return String(str || "")
+        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    }
+
+    function cleanCell(v) {
+      return String(v ?? "").replace(/\t/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatYMD(d) {
+      return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function parseYMD(ymd) {
+      if (!ymd) return null;
+      const p = String(ymd).replace(/-/g, "/").split("/");
+      if (p.length !== 3) return null;
+      const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatArabicDayMonth(ymd) {
+      const d = parseYMD(ymd);
+      if (!d) return ymd || "-";
+      return `${d.getDate()} ${ARABIC_MONTHS[d.getMonth()]}`;
+    }
+
+    function normalizeDateYMD(raw) {
+      const s = toWesternDigits(cleanCell(raw));
+      if (!s) return "";
+      const dateToken = s.split(/[T\s]+/)[0];
+      const m = dateToken.match(/^(\d{1,4})[\/\-](\d{1,2})[\/\-](\d{1,4})$/);
+      if (m) {
+        let p1 = Number(m[1]), p2 = Number(m[2]), p3 = Number(m[3]);
+        let y, mo, d;
+        if (m[1].length === 4) { y = p1; mo = p2; d = p3; }
+        else if (m[3].length === 4) {
+          y = p3;
+          if (p1 > 12) { d = p1; mo = p2; }
+          else if (p2 > 12) { mo = p1; d = p2; }
+          else { d = p1; mo = p2; }
+        }
+        if (y >= 2020 && y <= 2035 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+          return `${y}/${String(mo).padStart(2, "0")}/${String(d).padStart(2, "0")}`;
+        }
+      }
+      const parsed = new Date(s);
+      if (!isNaN(parsed.getTime()) && parsed.getFullYear() >= 2020 && parsed.getFullYear() <= 2035) {
+        return formatYMD(parsed);
+      }
+      return "";
+    }
+
+    function parseHour24(timeStr) {
+      const s = toWesternDigits(cleanCell(timeStr)).toLowerCase();
+      const m = s.match(/(\d{1,2})\s*:\s*(\d{2})/);
+      if (!m) return null;
+      let h = Number(m[1]);
+      const isPM = s.includes("م") || s.includes("pm");
+      const isAM = s.includes("ص") || s.includes("am");
+      if (isPM && h < 12) h += 12;
+      if (isAM && h === 12) h = 0;
+      return h >= 0 && h <= 23 ? h : null;
+    }
+
+    function parseCSV(text) {
+      const cleaned = String(text || "").replace(/^\uFEFF/, "");
+      const rows = [];
+      let row = [], field = "", inQuotes = false;
+      for (let i = 0; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (cleaned[i + 1] === '"') { field += '"'; i++; }
+            else inQuotes = false;
+          } else field += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ",") { row.push(field); field = ""; }
+          else if (ch === "\r") {
+            if (cleaned[i + 1] === "\n") i++;
+            row.push(field); rows.push(row); row = []; field = "";
+          } else if (ch === "\n") {
+            row.push(field); rows.push(row); row = []; field = "";
+          } else field += ch;
+        }
+      }
+      if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+      return rows;
+    }
+
+    function csvRowsToRecords(rows) {
+      if (!Array.isArray(rows) || rows.length < 2) return [];
+      let headerIdx = 0;
+      for (let i = 0; i < Math.min(5, rows.length); i++) {
+        const j = normAr(rows[i].join(" "));
+        if (j.includes("التاريخ") && (j.includes("القسم") || j.includes("امر العمل"))) {
+          headerIdx = i; break;
+        }
+      }
+      const headers = rows[headerIdx].map(h => normAr(h));
+      const findIdx = (pred, fb) => { const idx = headers.findIndex(pred); return idx !== -1 ? idx : fb; };
+      const col = {
+        id:  findIdx(h => h === "م" || h === "id", 0),
+        d:   findIdx(h => h === "القسم" || (h.includes("القسم") && !h.includes("الدور")), 1),
+        dt:  findIdx(h => h.includes("التاريخ") || h.includes("date"), 2),
+        tm:  findIdx(h => h.includes("وقت"), 3),
+        wo:  findIdx(h => h.includes("رقم امر") || h.includes("امر العمل"), 4),
+        loc: findIdx(h => h.includes("موقع"), 5),
+        fl:  findIdx(h => h.includes("الدور") || h.includes("القسم / الدور"), 6),
+        srv: findIdx(h => h.includes("الخدمه") || h.includes("خدمه"), 7),
+        tc:  findIdx(h => h.includes("الفني") || h.includes("المشرف"), 8),
+        sh:  findIdx(h => h.includes("الشفت") || h.includes("shift"), 9),
+        pr:  findIdx(h => h.includes("الاولويه") || h.includes("الخطوره"), 10),
+        ef:  findIdx(h => h.includes("الجهد"), 11),
+        du:  findIdx(h => h.includes("مده") || h.includes("الانجاز"), 12),
+        st:  findIdx(h => h.includes("حاله") || h.includes("status"), 13),
+        nt:  findIdx(h => h.includes("تقرير") || h.includes("ملاحظات") || h.includes("notes"), 14)
+      };
+
+      const out = [];
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const line = rows[i];
+        if (!line || line.length < 3) continue;
+        const d   = cleanCell(line[col.d]);
+        const dt  = normalizeDateYMD(line[col.dt]);
+        const tm  = cleanCell(line[col.tm]);
+        const wo  = cleanCell(line[col.wo]);
+        const loc = cleanCell(line[col.loc]);
+        const fl  = cleanCell(line[col.fl]);
+        const srv = cleanCell(line[col.srv]);
+        const tc  = cleanCell(line[col.tc]);
+        const sh  = cleanCell(line[col.sh]).toUpperCase();
+        const pr  = cleanCell(line[col.pr]);
+        const ef  = cleanCell(line[col.ef]);
+        const du  = cleanCell(line[col.du]);
+        const st  = cleanCell(line[col.st]);
+        const nt  = cleanCell(line[col.nt]);
+        if (!d && !wo && !loc && !srv) continue;
+        out.push({
+          _idx: out.length,
+          id: cleanCell(line[col.id]) || (out.length + 1),
+          d: d || "غير مصنف", dt, tm, wo, loc, fl, srv, tc, sh, pr, ef, du, st, nt
+        });
+      }
+      return out;
+    }
+
+    // دوال التصنيف
+    const isServiceDept = d => normAr(d).includes("الخدمات");
+    const isPPM = r => {
+      const t = normAr(`${r.srv} ${r.wo}`);
+      return t.includes("وقائي") || t.includes("ppm");
+    };
+    const isEmergency = r => normAr(`${r.srv} ${r.wo}`).includes("طارئ");
+    const isDone = r => {
+      const s = normAr(r.st);
+      return s.includes("تم انجاز") || s.includes("منجز") || s.includes("مغلق") || s.includes("مكتمل");
+    };
+    const isParts = r => {
+      const s = normAr(r.st);
+      return s.includes("مواد") || s.includes("قطع");
+    };
+    const isTransfer = r => {
+      const s = normAr(r.st);
+      return s.includes("تحويل") || s.includes("تاجيل لقسم") || s.includes("لقسم اخر");
+    };
+    const getStatusKey = r => isDone(r) ? "done" : (isParts(r) ? "parts" : (isTransfer(r) ? "transfer" : "pending"));
+    const getPriorityKey = r => {
+      const p = normAr(r.pr);
+      if (p.includes("مرتفع") || p.includes("عاجل") || p.includes("حرج")) return "high";
+      if (p.includes("متوسط")) return "medium";
+      return "low";
+    };
+    const getEffortKey = r => {
+      const e = normAr(r.ef);
+      if (e.includes("مرتفع") || e.includes("عالي")) return "high";
+      if (e.includes("متوسط")) return "medium";
+      return "low";
+    };
+    const getDurationKey = r => {
+      const d = normAr(r.du);
+      if (d.includes("اقل من ساع") || d.includes("دقيق")) return "fast";
+      if (d.includes("اكثر") || d.includes("يوم")) return "slow";
+      return "mid";
+    };
+    const getDurationHours = r => getDurationKey(r) === "fast" ? 0.5 : (getDurationKey(r) === "mid" ? 2.0 : 4.5);
+    const getEffortWeight = r => getEffortKey(r) === "high" ? 2.5 : (getEffortKey(r) === "medium" ? 1.5 : 1.0);
+    const isCriticalArea = r => {
+      const t = normAr(`${r.loc} ${r.fl}`);
+      return /\b(er|icu|ccu|or|onc|cssd|cath|nic|picu)\b/.test(t) ||
+        t.includes("طوارئ") || t.includes("عنايه") || t.includes("عمليات") ||
+        t.includes("اورام") || t.includes("كلي") || t.includes("تعقيم") ||
+        t.includes("حروق") || t.includes("قسطره") || t.includes("العلاج الكيماوي");
+    };
+    const isLowEffLongDur = r => getEffortKey(r) === "low" && getDurationKey(r) !== "fast";
+    const hasTechReport = r => cleanCell(r.nt).length >= 2;
+    const getAgeDays = (ymd, refDate) => {
+      const d = parseYMD(ymd);
+      return (!d || !refDate) ? 0 : Math.max(0, Math.round((refDate - d) / 86400000));
+    };
+
+    // =========================================================================
+    // 4) الساعة، التبويبات، الفلاتر المرنة للجوال، النوافذ المنبثقة
+    // =========================================================================
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("headerDateText").textContent = `${now.getDate()} ${ARABIC_MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    window.addEventListener("scroll", () => {
+      document.getElementById("scrollTopBtn").style.display = window.scrollY > 260 ? "flex" : "none";
+    });
+
+    function toggleMobileFilters() {
+      const panel = document.getElementById("advancedFiltersPanel");
+      STATE.mobileFiltersOpen = !STATE.mobileFiltersOpen;
+      panel.classList.toggle("hidden", !STATE.mobileFiltersOpen);
+      panel.classList.toggle("grid", STATE.mobileFiltersOpen);
+    }
+
+    function switchTab(tabId) {
+      STATE.activeTab = tabId;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== `tab-${tabId}`));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove("hidden"); m.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    }
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add("hidden"); m.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") ["recordModal", "techModal", "drillModal"].forEach(closeModal);
+    });
+
+    function toggleExpand(key) {
+      STATE.expanded[key] = !STATE.expanded[key];
+      if (STATE._lastAnalytics) renderAlert7dSection(STATE._lastAnalytics);
+    }
+
+    // =========================================================================
+    // 5) محرك الذكاء الاصطناعي التلقائي (لبطاقة الملخص التنفيذي فقط + Fallback)
+    // =========================================================================
+    STATE._aiSeq = 0;
+    STATE._aiTimer = null;
+    STATE._aiClientCache = {};
+
+    function buildExecutiveFallback(a) {
+      const isDept = STATE.auth?.user?.role === "dept";
+      const topDept = a.deptList[0];
+      const topSite = a.sitesList[0];
+      const worstOpen = [...a.deptList].sort((x, y) => y.open - x.open)[0];
+      const topAsset = a.assetDrain[0];
+      const top48 = a.alerts48h[0] || a.alerts7d[0];
+      const topNote = a.smartNotes[0];
+
+      const pressureLine = isDept
+        ? `• **توزيع الضغط والتراكم:** يتصدر موقع (${topSite?.name || "-"}) العبء بواقع ${topSite?.total || 0} بلاغاً، مع ${a.openRecords.length > 0 ? `وجود ${a.openRecords.length} أمراً مفتوحاً قيد المتابعة` : "إغلاق كامل دون أي تراكم"}.`
+        : `• **توزيع الضغط والتراكم:** يتصدر ${topDept?.name || "-"} العبء التشغيلي (${topDept?.total || 0} أمراً)، فيما يسجل ${worstOpen?.open ? `${worstOpen.name} أعلى تراكم (${worstOpen.open} أمراً)` : "النظام صفراً في التراكم المفتوح"}.`;
+
+      return [
+        `• **الوضع التشغيلي:** بلغ إجمالي الأوامر ${a.total.toLocaleString("en-US")} أمر عمل بنسبة إنجاز ${a.closeRate}% وسرعة استجابة (<1 ساعة) قدرها ${a.fastRate}%.`,
+        pressureLine,
+        `• **الإنذار والأصول المستنزفة:** ${top48 ? `رُصد تكرار في (${top48.loc} - ${top48.srv}) بواقع ${top48.count} بلاغات.` : "لا توجد بؤر تكرار حادة حالياً."} الأصل الأكثر استنزافاً: ${topAsset?.site || "-"} (${topAsset?.cmCount || 0} عطل تصحيحي).`,
+        `• **القرار التنفيذي الفوري:** ${a.status.parts > 0 ? `تسريع توريد المواد لـ ${a.status.parts} أمراً معلقاً` : "استمرار وتيرة الإغلاق الحالية"} ومعالجة شكوى (${topNote?.label || "الأعطال المتكررة"}) لرفع مؤشر الإصلاح من المرة الأولى (${a.ftfrRate}%).`
+      ].join("\n");
+    }
+
+function formatInlineMd(rawLine) {
+      return esc(rawLine)
+        .replace(/\*\*(.+?)\*\*/g, '<strong class="text-slate-900 font-extrabold">$1</strong>')
+        .replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-indigo-100/70 text-indigo-900 text-[11px] font-bold">$1</code>');
+    }
+
+    function formatAiMarkdown(rawText) {
+      const lines = String(rawText || "").split(/\r?\n/);
+      const html = [];
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+        // تجاهل الفواصل الأفقية وخطوط الجداول (--- أو |---|---|)
+        if (/^[-*_]{3,}$/.test(line) || /^\|?[\s:\-|]+\|?$/.test(line)) continue;
+
+        // 1) العناوين (### أو ## أو #)
+        const hMatch = line.match(/^#{1,6}\s+(.+)$/);
+        if (hMatch) {
+          const cleanTitle = hMatch[1].replace(/[:：]\s*$/, "");
+          html.push(`
+            <div class="flex items-center gap-2 pt-2 first:pt-0 pb-0.5">
+              <span class="w-1.5 h-4 rounded-full bg-indigo-500 shrink-0"></span>
+              <span class="text-xs sm:text-[13px] font-black text-indigo-950">${formatInlineMd(cleanTitle)}</span>
+            </div>`);
+          continue;
+        }
+
+        // 2) القوائم النقطية أو الرقمية (- أو * أو • أو 1.)
+        const bMatch = line.match(/^(?:[-*•–—]|\d+[\.\)\-])\s+(.+)$/);
+        if (bMatch) {
+          html.push(`
+            <div class="flex items-start gap-2.5 py-0.5 pr-1">
+              <span class="w-2 h-2 rounded-full bg-gradient-to-br from-indigo-500 to-teal-500 mt-2 shrink-0"></span>
+              <p class="text-xs sm:text-[13px] leading-7 text-slate-700 font-semibold flex-1">${formatInlineMd(bMatch[1])}</p>
+            </div>`);
+          continue;
+        }
+
+        // 3) صفوف جداول Markdown إن أعادها النموذج بالخطأ
+        if (line.startsWith("|") && line.endsWith("|")) {
+          const cells = line.split("|").map(c => c.trim()).filter(Boolean);
+          if (cells.length >= 2) {
+            html.push(`
+              <div class="flex items-start gap-2.5 py-0.5 pr-1">
+                <span class="w-2 h-2 rounded-full bg-teal-500 mt-2 shrink-0"></span>
+                <p class="text-xs sm:text-[13px] leading-7 text-slate-700 font-semibold flex-1"><strong class="text-slate-900 font-extrabold">${formatInlineMd(cells[0])}:</strong> ${formatInlineMd(cells.slice(1).join(" — "))}</p>
+              </div>`);
+            continue;
+          }
+        }
+
+        // 4) فقرة عادية
+        html.push(`<p class="text-xs sm:text-[13px] leading-7 text-slate-700 font-semibold py-0.5">${formatInlineMd(line)}</p>`);
+      }
+
+      return html.join("");
+    }
+
+    function setAiLoading(isLoading) {
+      const bar = document.getElementById("groqProgressBar");
+      const dot = document.getElementById("groqSyncDot");
+      if (bar) bar.classList.toggle("hidden", !isLoading);
+      if (dot) dot.classList.toggle("hidden", !isLoading);
+    }
+
+    function renderExecutiveAiText(text, animate = false) {
+      const out = document.getElementById("groqOutputText");
+      if (!out || !text) return;
+      const formatted = formatAiMarkdown(text);
+
+      clearTimeout(STATE._aiRevealTimer);
+      if (!animate) {
+        out.classList.remove("ai-updating", "ai-reveal");
+        out.innerHTML = formatted;
+        return;
+      }
+
+      out.classList.remove("ai-reveal");
+      out.classList.add("ai-updating");
+      STATE._aiRevealTimer = setTimeout(() => {
+        out.innerHTML = formatted;
+        out.classList.remove("ai-updating");
+        void out.offsetWidth;
+        out.classList.add("ai-reveal");
+      }, 180);
+    }
+
+    function buildExecutiveAiPayload(a) {
+      return {
+        totalOrders: a.total,
+        closeRatePct: a.closeRate,
+        fastCompletionPct: a.fastRate,
+        partsPending: a.status.parts,
+        partsRatePct: a.partsRate,
+        ppmPct: a.ppmRate,
+        ftfrPct: a.ftfrRate,
+        departments: a.deptList.map(d => ({ name: d.name, total: d.total, closeRate: d.closeRate, open: d.open, ppmRate: d.ppmRate })),
+        recurring48h: a.alerts48h.slice(0, 4).map(x => `${x.loc} - ${x.srv} (${x.count})`),
+        topDrainedAssets: a.assetDrain.slice(0, 4).map(x => `${x.site} (${x.cmCount} عطل)`),
+        topTechComplaints: a.smartNotes.slice(0, 5).map(c => `${c.label} (${c.count})`),
+        criticalAreas: a.critical
+      };
+    }
+
+    function scheduleAutoAiAnalysis(a) {
+      clearTimeout(STATE._aiTimer);
+      if (!a || a.total === 0) {
+        setAiLoading(false);
+        renderExecutiveAiText("لا توجد بيانات مطابقة للفلاتر الحالية لتوليد التحليل التنفيذي.", false);
+        return;
+      }
+
+      if (!STATE.auth || !STATE.auth.token) return;
+
+      const scope = STATE.auth.user?.role === "dept" ? (STATE.auth.user.dept || "") : "all";
+      const payload = { ...buildExecutiveAiPayload(a), scope };
+      const cacheKey = scope + "|" + JSON.stringify(payload);
+      if (STATE._aiClientCache[cacheKey]) {
+        setAiLoading(false);
+        renderExecutiveAiText(STATE._aiClientCache[cacheKey], true);
+        return;
+      }
+
+      // 1) عرض الملخص الفوري (Fallback) مع إظهار شريط التحديث الناعم
+      renderExecutiveAiText(buildExecutiveFallback(a), false);
+      setAiLoading(true);
+
+      // 2) استدعاء الوسيط السري تلقائياً بعد استقرار الفلاتر (650ms)
+      const seq = ++STATE._aiSeq;
+      STATE._aiTimer = setTimeout(async () => {
+        try {
+          if (!STATE.auth || !STATE.auth.token) return;
+          const res = await fetchWithTimeout(AI_PROXY_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "ai_analyze", token: STATE.auth.token, payload })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          if (seq !== STATE._aiSeq) return;
+
+          if (json.status === "unauthorized") {
+            logoutUser(json.message);
+            return;
+          }
+          if (json.status === "ok" && json.analysis) {
+            STATE._aiClientCache[cacheKey] = json.analysis;
+            renderExecutiveAiText(json.analysis, true);
+          }
+        } catch (err) {
+          // يبقى التحليل الكلاسيكي معروضاً بسلاسة دون إظهار أخطاء
+        } finally {
+          if (seq === STATE._aiSeq) setAiLoading(false);
+        }
+      }, 650);
+    }
+
+    // =========================================================================
+    // 6) بوابة المصادقة، إدارة الصلاحيات (RBAC)، وسحب البيانات المحمي
+    // =========================================================================
+    async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById("loginPassword");
+      const icon = document.getElementById("pwdEyeIcon");
+      if (input.type === "password") {
+        input.type = "text";
+        icon.textContent = "🔒";
+      } else {
+        input.type = "password";
+        icon.textContent = "🔒";
+      }
+    }
+
+    function showLoginError(msg) {
+      const errBox = document.getElementById("loginError");
+      const card = document.getElementById("loginCard");
+      if (!msg) {
+        errBox.classList.add("hidden");
+        errBox.textContent = "";
+        return;
+      }
+      errBox.textContent = "⚠️ " + msg;
+      errBox.classList.remove("hidden");
+      card.classList.remove("shake-error");
+      void card.offsetWidth;
+      card.classList.add("shake-error");
+    }
+
+    function saveSession(token, user, remember) {
+      const sessionObj = { token, user, savedAt: Date.now() };
+      const str = JSON.stringify(sessionObj);
+      try {
+        sessionStorage.setItem(AUTH_STORAGE_KEY, str);
+        if (remember) localStorage.setItem(AUTH_STORAGE_KEY, str);
+        else localStorage.removeItem(AUTH_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function loadSavedSession() {
+      try {
+        const raw = sessionStorage.getItem(AUTH_STORAGE_KEY) || localStorage.getItem(AUTH_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.token && parsed.user && parsed.user.username) return parsed;
+      } catch (e) {}
+      return null;
+    }
+
+    function clearSavedSession() {
+      try {
+        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function applyRoleUI(user) {
+      const isAdmin = user && user.role === "admin";
+      const deptName = (!isAdmin && user?.dept) ? user.dept : "";
+
+      // 1) شارات الهوية ونطاق الصلاحية في الشريط العلوي
+      const roleBadge = document.getElementById("userRoleBadge");
+      const scopePill = document.getElementById("headerScopePill");
+      if (isAdmin) {
+        roleBadge.className = "bg-indigo-50 border border-indigo-200/90 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold text-indigo-800 flex items-center gap-1.5";
+        roleBadge.innerHTML = `<span></span><span>${esc(user.name || "الإدارة العليا")}</span>`;
+        scopePill.classList.add("hidden");
+      } else {
+        roleBadge.className = "bg-teal-50 border border-teal-200/90 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold text-teal-800 flex items-center gap-1.5";
+        roleBadge.innerHTML = `<span></span><span>${esc(user.name || deptName)}</span>`;
+        scopePill.textContent = deptName;
+        scopePill.classList.remove("hidden");
+      }
+
+      // 2) تكييف شريط الفلاتر (إخفاء فلتر الأقسام وعزل الخدمات لمشرفي الأقسام)
+      const fDept = document.getElementById("fDept");
+      const isoWrap = document.getElementById("isolateServicesWrap");
+      const advPanel = document.getElementById("advancedFiltersPanel");
+      fDept.classList.toggle("hidden", !isAdmin);
+      isoWrap.classList.toggle("hidden", !isAdmin);
+      if (!isAdmin) {
+        fDept.value = "";
+        document.getElementById("isolateServicesToggle").checked = false;
+        advPanel.classList.remove("xl:grid-cols-9");
+        advPanel.classList.add("xl:grid-cols-7");
+      } else {
+        advPanel.classList.remove("xl:grid-cols-7");
+        advPanel.classList.add("xl:grid-cols-9");
+      }
+
+      // 3) تكييف البطاقات المقارنة بين الأقسام لتكون مخصّصة للقسم عند دخول مشرف/مهندس
+      const cardDeptDist = document.getElementById("cardDeptDist");
+      const cardDailyFlow = document.getElementById("cardDailyFlow");
+      cardDeptDist.classList.toggle("hidden", !isAdmin);
+      cardDailyFlow.classList.toggle("lg:col-span-7", isAdmin);
+      cardDailyFlow.classList.toggle("lg:col-span-12", !isAdmin);
+
+      document.getElementById("deptNineCardsGrid").classList.toggle("hidden", !isAdmin);
+      document.getElementById("deptCompareMeta").classList.toggle("hidden", !isAdmin);
+      document.getElementById("deptSectionTitle").textContent = isAdmin
+        ? "تحليل مؤشرات الأداء الرئيسية للأقسام"
+        : `الخلاصة الإدارية والتوصيات الاستراتيجية — ${deptName}`;
+
+      const stratWrap = document.getElementById("deptStrategyWrap");
+      stratWrap.classList.toggle("pt-3", isAdmin);
+      stratWrap.classList.toggle("border-t", isAdmin);
+      stratWrap.classList.toggle("border-slate-100", isAdmin);
+      document.getElementById("deptStrategySubHeading").classList.toggle("hidden", !isAdmin);
+
+      const stratGrid = document.getElementById("deptStrategicSummaryGrid");
+      stratGrid.classList.toggle("lg:grid-cols-2", isAdmin);
+      stratGrid.classList.toggle("lg:grid-cols-1", !isAdmin);
+
+      document.getElementById("weightedDeptWrap").classList.toggle("hidden", !isAdmin);
+      const wGrid = document.getElementById("weightedGridWrap");
+      wGrid.classList.toggle("sm:grid-cols-2", isAdmin);
+      wGrid.classList.toggle("sm:grid-cols-1", !isAdmin);
+
+      document.getElementById("cardTransferRateByDept").classList.toggle("hidden", !isAdmin);
+      const cardObs = document.getElementById("cardObstacles");
+      cardObs.classList.toggle("lg:col-span-6", isAdmin);
+      cardObs.classList.toggle("lg:col-span-12", !isAdmin);
+    }
+
+    function enterAuthenticatedApp(token, user, remember, preloadedData) {
+      STATE.auth = { token, user };
+      saveSession(token, user, remember);
+
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      showLoginError("");
+      applyRoleUI(user);
+
+      if (preloadedData && preloadedData.status === "ok" && Array.isArray(preloadedData.records)) {
+        const recs = preloadedData.records.map((r, i) => ({ _idx: i, ...r }));
+        finalizeLoad(recs, "اتصال آمن مباشر");
+      } else {
+        fetchLiveData(false);
+      }
+    }
+
+    function logoutUser(reasonMsg = "") {
+      clearTimeout(STATE._aiTimer);
+      clearTimeout(STATE._aiRevealTimer);
+      clearSavedSession();
+
+      STATE.auth = null;
+      STATE.rawRecords = [];
+      STATE.filteredRecords = [];
+      STATE.initialLoaded = false;
+      STATE._lastAnalytics = null;
+      STATE._aiClientCache = {};
+      Object.keys(STATE.charts).forEach(destroyChart);
+
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("loadingOverlay").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginPassword").value = "";
+      showLoginError(reasonMsg);
+      document.getElementById("loginUsername").focus();
+    }
+
+    async function handleLoginSubmit(event) {
+      event.preventDefault();
+      const username = document.getElementById("loginUsername").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const remember = document.getElementById("loginRemember").checked;
+      const btn = document.getElementById("loginSubmitBtn");
+
+      if (!username || !password) {
+        showLoginError("يرجى إدخال اسم المستخدم وكلمة المرور.");
+        return;
+      }
+
+      showLoginError("");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin inline-block"></span><span>جارٍ التحقق وتحميل اللوحة...</span>`;
+
+      try {
+        const res = await fetchWithTimeout(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "login", username, password, remember, includeData: true })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+
+        if (json.status === "ok" && json.token && json.user) {
+          enterAuthenticatedApp(json.token, json.user, remember, json.data || null);
+        } else {
+          showLoginError(json.message || "تعذّر تسجيل الدخول، تحقق من البيانات.");
+        }
+      } catch (err) {
+        const msg = err.name === "AbortError"
+          ? "انتهت مهلة الاتصال بالخادم. يرجى المحاولة مرة أخرى."
+          : "تعذّر الاتصال بخادم النظام. تأكد من الاتصال بالإنترنت وحاول مجدداً.";
+        showLoginError(msg);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>تسجيل الدخول</span><span>←</span>`;
+      }
+    }
+
+    function finalizeLoad(records, sourceLabel) {
+      // طبقة حماية إضافية على الواجهة لضمان تطابق السجلات مع نطاق القسم
+      const isDept = STATE.auth?.user?.role === "dept" && STATE.auth?.user?.dept;
+      const scopedRecords = isDept
+        ? records.filter(r => normAr(r.d) === normAr(STATE.auth.user.dept)).map((r, i) => ({ ...r, _idx: i }))
+        : records.map((r, i) => ({ ...r, _idx: i }));
+
+      STATE.rawRecords = scopedRecords;
+      const validDates = scopedRecords.map(r => r.dt).filter(Boolean).sort();
+      STATE.latestDateStr = validDates.length ? validDates[validDates.length - 1] : formatYMD(new Date());
+
+      populateDropdowns(scopedRecords);
+
+      if (!STATE.initialLoaded) {
+        applyFiltersAndRender();
+        if (STATE.filteredRecords.length === 0 && scopedRecords.length > 0) {
+          document.getElementById("fPeriod").value = "all";
+          applyFiltersAndRender();
+        }
+        STATE.initialLoaded = true;
+      } else {
+        applyFiltersAndRender();
+      }
+
+      const tNow = new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
+      const scopeTag = isDept ? ` • ${STATE.auth.user.dept}` : " • جميع الأقسام";
+      document.getElementById("syncMetaText").textContent =
+        `${scopedRecords.length.toLocaleString("en-US")} أمر عمل موثق${scopeTag} • ${sourceLabel} • ${tNow}`;
+      document.getElementById("liveDot").className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse";
+    }
+
+    async function fetchLiveData(silent = false) {
+      if (!STATE.auth || !STATE.auth.token) {
+        logoutUser();
+        return;
+      }
+
+      const overlay = document.getElementById("loadingOverlay");
+      const banner = document.getElementById("alertBanner");
+      if (!silent) overlay.classList.remove("hidden");
+      banner.classList.add("hidden");
+
+      try {
+        const res = await fetchWithTimeout(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "get_data", token: STATE.auth.token, period: "all" })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.status === "unauthorized") {
+          logoutUser(data.message || "انتهت الجلسة، يرجى إعادة تسجيل الدخول.");
+          return;
+        }
+
+        if (data.status === "ok" && Array.isArray(data.records)) {
+          if (data.user) {
+            STATE.auth.user = data.user;
+            applyRoleUI(data.user);
+          }
+          finalizeLoad(data.records, "آخر تحديث");
+          return;
+        }
+        throw new Error(data.message || "تعذّر قراءة البيانات من الخادم");
+      } catch (err) {
+        if (!silent) {
+          const errLabel = err.name === "AbortError" ? "انتهت مهلة الاتصال" : err.message;
+          banner.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span>❌ تعذّر تحديث البيانات (${esc(errLabel)}). يرجى المحاولة مرة أخرى.</span>
+              <button onclick="fetchLiveData(false)" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🔄 إعادة المحاولة</button>
+            </div>`;
+          banner.classList.remove("hidden");
+        }
+        document.getElementById("liveDot").className = "w-2 h-2 rounded-full bg-rose-500 shrink-0";
+      } finally {
+        if (!silent) overlay.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 7) تعبئة الفلاتر وتطبيقها
+    // =========================================================================
+    function populateDropdowns(records) {
+      const uniq = fn => [...new Set(records.map(fn).filter(Boolean))].sort();
+      const fill = (id, label, arr) => {
+        const el = document.getElementById(id);
+        const prev = el.value;
+        el.innerHTML = `<option value="">${label} (${arr.length})</option>` +
+          arr.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+        el.value = prev;
+      };
+      fill("fDept", "كل الأقسام", uniq(r => r.d));
+      fill("fLoc", "كل المواقع", uniq(r => r.loc));
+      fill("fFloor", "كل الأدوار", uniq(r => r.fl));
+      const techs = new Set();
+      records.forEach(r => String(r.tc || "").split(/[,،\/&]+/).map(s => s.trim()).filter(s => s.length > 1).forEach(t => techs.add(t)));
+      fill("fTech", "كل الفنيين", [...techs].sort());
+    }
+
+    function resetAllFilters() {
+      ["fPriority", "fStatus", "fDept", "fMaintType", "fShift", "fLoc", "fFloor", "fTech", "deepSearchInput"]
+        .forEach(id => document.getElementById(id).value = "");
+      document.getElementById("fPeriod").value = "month";
+      document.getElementById("isolateServicesToggle").checked = false;
+      applyFiltersAndRender();
+    }
+
+function getPeriodBounds(period) {
+      const ref = parseYMD(STATE.latestDateStr) || new Date();
+      if (period === "all") return { from: "", to: "" };
+      if (period === "today") { const s = formatYMD(ref); return { from: s, to: s }; }
+      if (period === "yesterday") { const y = formatYMD(new Date(ref.getTime() - 86400000)); return { from: y, to: y }; }
+      if (period === "7d") return { from: formatYMD(new Date(ref.getTime() - 6 * 86400000)), to: formatYMD(ref) };
+      if (period === "30d") return { from: formatYMD(new Date(ref.getTime() - 29 * 86400000)), to: formatYMD(ref) };
+      return { from: formatYMD(new Date(ref.getFullYear(), ref.getMonth(), 1)), to: formatYMD(ref) };
+    }
+
+    function getPreviousPeriodBounds(period) {
+      const ref = parseYMD(STATE.latestDateStr) || new Date();
+      if (period === "all") return { from: "", to: "", label: "" };
+      if (period === "today") {
+        const y = formatYMD(new Date(ref.getTime() - 86400000));
+        return { from: y, to: y, label: "عن أمس" };
+      }
+      if (period === "yesterday") {
+        const d2 = formatYMD(new Date(ref.getTime() - 2 * 86400000));
+        return { from: d2, to: d2, label: "عن اليوم السابق" };
+      }
+      if (period === "7d") {
+        return {
+          from: formatYMD(new Date(ref.getTime() - 13 * 86400000)),
+          to: formatYMD(new Date(ref.getTime() - 7 * 86400000)),
+          label: "عن الـ 7 أيام السابقة"
+        };
+      }
+      if (period === "30d") {
+        return {
+          from: formatYMD(new Date(ref.getTime() - 59 * 86400000)),
+          to: formatYMD(new Date(ref.getTime() - 30 * 86400000)),
+          label: "عن الـ 30 يوماً السابقة"
+        };
+      }
+      // الشهر الحالي مقابل نفس الأيام من الشهر السابق
+      const prevYear = ref.getMonth() === 0 ? ref.getFullYear() - 1 : ref.getFullYear();
+      const prevMonth = ref.getMonth() === 0 ? 11 : ref.getMonth() - 1;
+      const daysInPrevMonth = new Date(prevYear, prevMonth + 1, 0).getDate();
+      const clampedDay = Math.min(ref.getDate(), daysInPrevMonth);
+      return {
+        from: formatYMD(new Date(prevYear, prevMonth, 1)),
+        to: formatYMD(new Date(prevYear, prevMonth, clampedDay)),
+        label: "عن الفترة المماثلة بالشهر السابق"
+      };
+    }
+
+    function computeQuickKpis(records) {
+      const total = records.length;
+      let done = 0, parts = 0, high = 0, fast = 0;
+      records.forEach(r => {
+        const st = getStatusKey(r);
+        if (st === "done") done++;
+        if (st === "parts") parts++;
+        if (getPriorityKey(r) === "high") high++;
+        if (getDurationKey(r) === "fast") fast++;
+      });
+      return {
+        total, done, parts, high, fast,
+        closeRate: total ? Math.round((done / total) * 100) : 0,
+        fastRate: total ? Math.round((fast / total) * 100) : 0
+      };
+    }
+
+    function updateMobileFilterCounter() {
+      const isAdmin = STATE.auth?.user?.role === "admin";
+      const ids = isAdmin
+        ? ["fDept", "fPriority", "fStatus", "fMaintType", "fShift", "fLoc", "fFloor", "fTech"]
+        : ["fPriority", "fStatus", "fMaintType", "fShift", "fLoc", "fFloor", "fTech"];
+      let cnt = ids.filter(id => document.getElementById(id).value !== "").length;
+      if (isAdmin && document.getElementById("isolateServicesToggle").checked) cnt++;
+      const el = document.getElementById("activeFiltersCounter");
+      if (cnt > 0) { el.textContent = cnt; el.classList.remove("hidden"); }
+      else el.classList.add("hidden");
+    }
+
+    function applyFiltersAndRender() {
+      updateMobileFilterCounter();
+      const fPrio = document.getElementById("fPriority").value;
+      const fStat = document.getElementById("fStatus").value;
+      const fDept = document.getElementById("fDept").value;
+      const fPer  = document.getElementById("fPeriod").value;
+      const fType = document.getElementById("fMaintType").value;
+      const fSh   = document.getElementById("fShift").value;
+      const fLoc  = document.getElementById("fLoc").value;
+      const fFl   = document.getElementById("fFloor").value;
+      const fTech = document.getElementById("fTech").value;
+      const iso   = document.getElementById("isolateServicesToggle").checked;
+      const q     = normAr(document.getElementById("deepSearchInput").value);
+const { from, to } = getPeriodBounds(fPer);
+      const prevBounds = getPreviousPeriodBounds(fPer);
+
+      const matchesNonDate = r => {
+        if (iso && !fDept && isServiceDept(r.d)) return false;
+        if (fDept && r.d !== fDept) return false;
+        if (fLoc && r.loc !== fLoc) return false;
+        if (fFl && r.fl !== fFl) return false;
+        if (fSh && r.sh !== fSh) return false;
+        if (fTech && !String(r.tc || "").split(/[,،\/&]+/).map(s => s.trim()).includes(fTech)) return false;
+        if (fPrio && getPriorityKey(r) !== fPrio) return false;
+        if (fStat && getStatusKey(r) !== fStat) return false;
+        if (fType === "PPM" && !isPPM(r)) return false;
+        if (fType === "CM" && isPPM(r)) return false;
+        if (fType === "EMERG" && !isEmergency(r)) return false;
+        if (q) {
+          const hay = normAr(`${r.wo} ${r.d} ${r.loc} ${r.fl} ${r.srv} ${r.tc} ${r.st} ${r.nt} ${r.dt}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      };
+
+      const filtered = STATE.rawRecords.filter(r => {
+        if (!matchesNonDate(r)) return false;
+        if ((from || to) && !r.dt) return false;
+        if (from && r.dt < from) return false;
+        if (to && r.dt > to) return false;
+        return true;
+      });
+
+      let prevComparison = null;
+      if (prevBounds.from && prevBounds.to) {
+        const prevRecords = STATE.rawRecords.filter(r =>
+          matchesNonDate(r) && r.dt && r.dt >= prevBounds.from && r.dt <= prevBounds.to
+        );
+        if (prevRecords.length > 0) {
+          prevComparison = { ...computeQuickKpis(prevRecords), label: prevBounds.label };
+        }
+      }
+
+      STATE.filteredRecords = filtered;
+      STATE.page = 1;
+      document.getElementById("activeCountBadge").textContent = `${filtered.length.toLocaleString("en-US")} أمر عمل`;
+
+      const analytics = computeFullAnalytics(filtered);
+      STATE._lastAnalytics = analytics;
+
+      document.getElementById("tabMasterCount").textContent = filtered.length.toLocaleString("en-US");
+      document.getElementById("tabDurCount").textContent = analytics.anomalousDurList.length.toLocaleString("en-US");
+      document.getElementById("tabAppCount").textContent = analytics.openRecords.length.toLocaleString("en-US");
+
+      renderTopFiveKPIs(analytics, prevComparison);
+      renderExecAndPredictive(analytics);
+      renderDeptBarsAndDailyChart(analytics);
+      renderStatusSitesFollowup(analytics);
+      renderDeptNineCardsAndStrategy(analytics);
+      renderFieldEightKPIsAndROI(analytics);
+      renderFloorsTechsShifts(analytics);
+      renderAlert48hSection(analytics);
+      renderAlert7dSection(analytics);
+      renderTransferredSection(analytics);
+      renderTimeAndAssetDrain(analytics);
+      renderInventoryWeeklyParts(analytics);
+      renderHeatmapLowEffBalance(analytics);
+      renderSitesTableAndDocQuality(analytics);
+      renderWorkdaysAndSmartNotes(analytics);
+      renderCriticalAreas(analytics);
+      renderFTFRAndAnomalies(analytics);
+      renderNetBacklogAndWeightedLoad(analytics);
+      renderObstaclesAndTransferRates(analytics);
+
+      renderDetailTable();
+      renderDurationsTab(analytics);
+      renderApprovalsTab(analytics);
+      renderAchievementTab(analytics);
+      scheduleAutoAiAnalysis(analytics);
+    }
+
+    // =========================================================================
+    // 8) المحرك الإحصائي الكامل (مع استثناء PPM في البطاقات الست المطلوبة)
+    // =========================================================================
+    function computeFullAnalytics(records) {
+      const total = records.length;
+      const validDates = records.map(r => r.dt).filter(Boolean).sort();
+      const latestStr = validDates.length ? validDates[validDates.length - 1] : formatYMD(new Date());
+      const refDate = parseYMD(latestStr) || new Date();
+
+      const status = { done: 0, parts: 0, transfer: 0, pending: 0 };
+      const prio = { low: 0, medium: 0, high: 0 };
+      const effort = { low: 0, medium: 0, high: 0 };
+      const dur = { fast: 0, mid: 0, slow: 0 };
+      let ppm = 0, cm = 0, emerg = 0, totalHours = 0, withReport = 0;
+
+      const byDept = {}, byDate = {}, bySite = {}, byFloor = {}, byServiceAll = {}, byServiceNoPPM = {}, byTech = {};
+      const byShift = {
+        A: { key: "A", label: "شفت صباحي (A)", total: 0, done: 0, parts: 0, open: 0 },
+        B: { key: "B", label: "شفت مسائي (B)", total: 0, done: 0, parts: 0, open: 0 },
+        C: { key: "C", label: "شفت ليلي (C)", total: 0, done: 0, parts: 0, open: 0 }
+      };
+      const deptShift = {};
+      const heatmap = Array.from({ length: 7 }, () => [0, 0, 0, 0]);
+      const workdays = { count: 0, days: new Set() }, weekend = { count: 0, days: new Set() };
+      const critical = { total: 0, done: 0, fast: 0, highOpen: 0 };
+      const transferredRecords = [], openRecords = [], partsRecords = [], lowEffLongList = [], anomalousDurList = [];
+      const assetMap = {};
+      const smartNotesMap = {};
+
+      records.forEach(r => {
+        const stK = getStatusKey(r);
+        const prK = getPriorityKey(r);
+        const efK = getEffortKey(r);
+        const duK = getDurationKey(r);
+        const hrs = getDurationHours(r);
+        const wScore = hrs * getEffortWeight(r);
+        const _ppm = isPPM(r);
+        const _emerg = isEmergency(r) || prK === "high";
+
+        status[stK]++;
+        prio[prK]++;
+        effort[efK]++;
+        dur[duK]++;
+        totalHours += hrs;
+        if (_ppm) ppm++; else cm++;
+        if (isEmergency(r)) emerg++;
+        if (hasTechReport(r)) withReport++;
+
+        if (stK !== "done") openRecords.push({ ...r, ageDays: getAgeDays(r.dt, refDate) });
+        if (stK === "parts") partsRecords.push({ ...r, ageDays: getAgeDays(r.dt, refDate) });
+        if (stK === "transfer") transferredRecords.push(r);
+        if (isLowEffLongDur(r)) lowEffLongList.push(r);
+        if (isLowEffLongDur(r) || duK === "slow") anomalousDurList.push(r);
+
+        const dName = r.d || "غير مصنف";
+        if (!byDept[dName]) byDept[dName] = { name: dName, total: 0, done: 0, open: 0, parts: 0, transfer: 0, pending: 0, ppm: 0, cm: 0, fast: 0, hours: 0, weight: 0 };
+        const dp = byDept[dName];
+        dp.total++; dp[stK]++;
+        if (stK !== "done") dp.open++;
+        if (_ppm) dp.ppm++; else dp.cm++;
+        if (duK === "fast") dp.fast++;
+        dp.hours += hrs; dp.weight += wScore;
+
+        if (r.dt) {
+          if (!byDate[r.dt]) byDate[r.dt] = { dt: r.dt, total: 0, done: 0, open: 0, ppm: 0, cm: 0, ppmDepts: {} };
+          const bd = byDate[r.dt];
+          bd.total++;
+          if (stK === "done") bd.done++; else bd.open++;
+          if (_ppm) { bd.ppm++; bd.ppmDepts[dName] = (bd.ppmDepts[dName] || 0) + 1; } else bd.cm++;
+
+          const dObj = parseYMD(r.dt);
+          if (dObj) {
+            const dow = dObj.getDay();
+            if (dow === 5 || dow === 6) { weekend.count++; weekend.days.add(r.dt); }
+            else { workdays.count++; workdays.days.add(r.dt); }
+            const h24 = parseHour24(r.tm);
+            if (h24 !== null) {
+              const slot = h24 < 6 ? 0 : (h24 < 12 ? 1 : (h24 < 18 ? 2 : 3));
+              heatmap[dow][slot]++;
+            }
+          }
+        }
+
+        const site = r.loc || "غير محدد";
+        if (!bySite[site]) bySite[site] = { name: site, total: 0, done: 0, fast: 0, ppm: 0, emerg: 0, parts: 0, cm: 0, weight: 0, floors: {} };
+        const bs = bySite[site];
+        bs.total++;
+        if (stK === "done") bs.done++;
+        if (duK === "fast") bs.fast++;
+        if (_ppm) bs.ppm++; else bs.cm++;
+        if (isEmergency(r)) bs.emerg++;
+        if (stK === "parts") bs.parts++;
+        bs.weight += wScore;
+        if (r.fl) bs.floors[r.fl] = (bs.floors[r.fl] || 0) + 1;
+
+        if (!_ppm) {
+          if (!assetMap[site]) assetMap[site] = { site, cmCount: 0, hours: 0, topDept: {}, topSrv: {}, records: [] };
+          assetMap[site].cmCount++;
+          assetMap[site].hours += hrs;
+          assetMap[site].topDept[dName] = (assetMap[site].topDept[dName] || 0) + 1;
+          if (r.srv) assetMap[site].topSrv[r.srv] = (assetMap[site].topSrv[r.srv] || 0) + 1;
+          assetMap[site].records.push(r);
+        }
+
+        const fl = r.fl || "";
+        if (fl && fl !== "-" && fl !== "غير محدد") byFloor[fl] = (byFloor[fl] || 0) + 1;
+
+        const srv = r.srv || "صيانة عامة";
+        if (!byServiceAll[srv]) byServiceAll[srv] = { name: srv, count: 0, hours: 0 };
+        byServiceAll[srv].count++; byServiceAll[srv].hours += hrs;
+
+        if (!_ppm) {
+          if (!byServiceNoPPM[srv]) byServiceNoPPM[srv] = { name: srv, count: 0, hours: 0 };
+          byServiceNoPPM[srv].count++; byServiceNoPPM[srv].hours += hrs;
+        }
+
+        const sh = (r.sh === "A" || r.sh === "B" || r.sh === "C") ? r.sh : "A";
+        byShift[sh].total++;
+        if (stK === "done") byShift[sh].done++; else byShift[sh].open++;
+        if (stK === "parts") byShift[sh].parts++;
+
+        const dsKey = `${dName} — شفت ${sh}`;
+        if (!deptShift[dsKey]) deptShift[dsKey] = { label: dsKey, dept: dName, shift: sh, count: 0 };
+        deptShift[dsKey].count++;
+
+        const techRaw = cleanCell(r.tc);
+        if (techRaw && techRaw !== "-") {
+          const names = techRaw.split(/[,،\/&]+/).map(t => t.trim()).filter(t => t.length > 1);
+          names.forEach(tName => {
+            if (!byTech[tName]) {
+              byTech[tName] = {
+                name: tName, dept: dName, total: 0, done: 0, open: 0,
+                emergTotal: 0, emergDone: 0, hours: 0, sites: {}, openRecords: []
+              };
+            }
+            const bt = byTech[tName];
+            bt.total++;
+            if (stK === "done") bt.done++;
+            else { bt.open++; bt.openRecords.push(r); }
+            if (_emerg) {
+              bt.emergTotal++;
+              if (stK === "done") bt.emergDone++;
+            }
+            bt.hours += hrs / Math.max(1, names.length);
+            if (site) bt.sites[site] = (bt.sites[site] || 0) + 1;
+          });
+        }
+
+        if (isCriticalArea(r)) {
+          critical.total++;
+          if (stK === "done") critical.done++;
+          if (duK === "fast") critical.fast++;
+          if (stK !== "done" && prK === "high") critical.highOpen++;
+        }
+
+        if (hasTechReport(r)) {
+          const cats = classifyTechnicalNote(r.nt);
+          cats.forEach(cat => {
+            if (!smartNotesMap[cat.id]) smartNotesMap[cat.id] = { ...cat, count: 0, records: [] };
+            smartNotesMap[cat.id].count++;
+            smartNotesMap[cat.id].records.push(r);
+          });
+        }
+      });
+
+      const deptList = Object.values(byDept).map(d => ({
+        ...d,
+        closeRate: d.total ? Math.round((d.done / d.total) * 100) : 0,
+        ppmRate: d.total ? Math.round((d.ppm / d.total) * 100) : 0,
+        fastRate: d.total ? Math.round((d.fast / d.total) * 100) : 0,
+        transferRate: d.total ? Number(((d.transfer / d.total) * 100).toFixed(1)) : 0,
+        weight: Number(d.weight.toFixed(1))
+      })).sort((a, b) => b.total - a.total);
+
+      const dailyList = Object.values(byDate).sort((a, b) => a.dt.localeCompare(b.dt));
+
+      const cut7 = formatYMD(new Date(refDate.getTime() - 6 * 86400000));
+      const cut14 = formatYMD(new Date(refDate.getTime() - 13 * 86400000));
+      let curWeek = 0, prevWeek = 0;
+      records.forEach(r => {
+        if (!r.dt) return;
+        if (r.dt >= cut7) curWeek++;
+        else if (r.dt >= cut14 && r.dt < cut7) prevWeek++;
+      });
+
+      const cut48h = formatYMD(new Date(refDate.getTime() - 1 * 86400000));
+      const map48h = {}, map7d = {};
+      records.forEach(r => {
+        if (!r.dt || isPPM(r)) return;
+        const key = `${r.loc || "غير محدد"}||${r.srv || "عام"}`;
+        if (r.dt >= cut48h) {
+          if (!map48h[key]) map48h[key] = { loc: r.loc, srv: r.srv, dept: r.d, count: 0, wos: [], records: [] };
+          map48h[key].count++;
+          if (r.wo) map48h[key].wos.push(r.wo);
+          map48h[key].records.push(r);
+        }
+        if (r.dt >= cut7) {
+          if (!map7d[key]) map7d[key] = { loc: r.loc, srv: r.srv, dept: r.d, count: 0, wos: [], records: [] };
+          map7d[key].count++;
+          if (r.wo) map7d[key].wos.push(r.wo);
+          map7d[key].records.push(r);
+        }
+      });
+      const alerts48h = Object.values(map48h).filter(x => x.count >= 2).sort((a, b) => b.count - a.count);
+      const alerts7d = Object.values(map7d).filter(x => x.count >= 3).sort((a, b) => b.count - a.count);
+
+      const byCombo = {};
+      records.forEach(r => {
+        if (isPPM(r)) return;
+        const k = `${r.loc}||${r.fl}||${r.srv}`;
+        if (!byCombo[k]) byCombo[k] = [];
+        byCombo[k].push(r);
+      });
+      let reworkCount = 0, firstTimeOk = 0;
+      const reworkBySrv = {};
+      Object.values(byCombo).forEach(arr => {
+        arr.sort((a, b) => (a.dt || "").localeCompare(b.dt || ""));
+        for (let i = 0; i < arr.length; i++) {
+          if (i > 0) {
+            const dPrev = parseYMD(arr[i - 1].dt), dCur = parseYMD(arr[i].dt);
+            if (dPrev && dCur && (dCur - dPrev) <= 7 * 86400000) {
+              reworkCount++;
+              const sn = arr[i].srv || "أخرى";
+              reworkBySrv[sn] = (reworkBySrv[sn] || 0) + 1;
+              continue;
+            }
+          }
+          if (isDone(arr[i])) firstTimeOk++;
+        }
+      });
+      const ftfrRate = (firstTimeOk + reworkCount) ? Math.round((firstTimeOk / (firstTimeOk + reworkCount)) * 100) : 100;
+
+      const assetArr = Object.values(assetMap).sort((a, b) => b.cmCount - a.cmCount);
+      const assetDrain = assetArr.filter(a => a.cmCount >= 10);
+      const finalAssetDrain = assetDrain.length ? assetDrain : assetArr.slice(0, 6);
+
+      const sitesList = Object.values(bySite).map(s => ({
+        ...s,
+        closeRate: s.total ? Math.round((s.done / s.total) * 100) : 0,
+        fastRate: s.total ? Math.round((s.fast / s.total) * 100) : 0,
+        ppmRate: s.total ? Math.round((s.ppm / s.total) * 100) : 0,
+        emergRate: s.total ? Math.round((s.emerg / s.total) * 100) : 0,
+        partsRate: s.total ? Math.round((s.parts / s.total) * 100) : 0,
+        weight: Number(s.weight.toFixed(1)),
+        topFloors: Object.entries(s.floors).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      })).sort((a, b) => b.total - a.total);
+
+      const durLabels = { fast: "أقل من ساعة", mid: "1-3 ساعات", slow: "أكثر من ذلك" };
+      const dominantDurKey = Object.entries(dur).sort((a, b) => b[1] - a[1])[0]?.[0] || "fast";
+
+      return {
+        total, refDate, latestStr, status, prio, effort, dur,
+        ppm, cm, emerg, totalHours: Number(totalHours.toFixed(1)),
+        closeRate: total ? Math.round((status.done / total) * 100) : 0,
+        partsRate: total ? Math.round((status.parts / total) * 100) : 0,
+        ppmRate: total ? Math.round((ppm / total) * 100) : 0,
+        cmRate: total ? Math.round((cm / total) * 100) : 0,
+        fastRate: total ? Math.round((dur.fast / total) * 100) : 0,
+        dominantDurLabel: durLabels[dominantDurKey],
+        withReport, withoutReport: total - withReport,
+        docQualityRate: total ? Math.round((withReport / total) * 100) : 0,
+        deptList, dailyList, sitesList,
+        floorsList: Object.entries(byFloor).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+        servicesNoPPMByCount: Object.values(byServiceNoPPM).sort((a, b) => b.count - a.count),
+        servicesByHours: Object.values(byServiceAll).sort((a, b) => b.hours - a.hours),
+        techList: Object.values(byTech).sort((a, b) => b.total - a.total),
+        techMap: byTech,
+        byShift: [byShift.A, byShift.B, byShift.C],
+        deptShiftList: Object.values(deptShift).sort((a, b) => b.count - a.count),
+        curWeek, prevWeek, alerts48h, alerts7d,
+        transferredRecords,
+        openRecords: openRecords.sort((a, b) => b.ageDays - a.ageDays),
+        partsRecords: partsRecords.sort((a, b) => b.ageDays - a.ageDays),
+        lowEffLongList, anomalousDurList,
+        assetDrain: finalAssetDrain,
+        heatmap, workdays, weekend, critical,
+        smartNotes: Object.values(smartNotesMap).sort((a, b) => b.count - a.count),
+        reworkCount, firstTimeOk, ftfrRate,
+        reworkServices: Object.entries(reworkBySrv).sort((a, b) => b[1] - a[1]).slice(0, 5)
+      };
+    }
+
+    // =========================================================================
+    // 9) دوال الرندرة التفاعلية
+    // =========================================================================
+    function destroyChart(key) {
+      if (STATE.charts[key]) { STATE.charts[key].destroy(); STATE.charts[key] = null; }
+    }
+
+function buildDeltaBadge(cur, prevVal, { isPercentPoints = false, higherIsBetter = true, neutral = false, label = "" } = {}) {
+      if (prevVal === null || prevVal === undefined) return "";
+      let diff = 0, text = "0%";
+
+      if (isPercentPoints) {
+        diff = cur - prevVal;
+        text = `${diff > 0 ? "+" : ""}${diff}%`;
+      } else if (prevVal > 0) {
+        diff = Math.round(((cur - prevVal) / prevVal) * 100);
+        text = `${diff > 0 ? "+" : ""}${diff}%`;
+      } else if (cur > 0) {
+        diff = cur;
+        text = `+${cur}`;
+      }
+
+      const arrow = diff > 0 ? "▲" : (diff < 0 ? "▼" : "•");
+      let cls = "bg-slate-100 text-slate-500 border-slate-200";
+      if (diff !== 0) {
+        if (neutral) {
+          cls = "bg-blue-50 text-blue-700 border-blue-200";
+        } else {
+          const isGood = higherIsBetter ? diff > 0 : diff < 0;
+          cls = isGood
+            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+            : "bg-rose-50 text-rose-700 border-rose-200";
+        }
+      }
+
+      const prevDisplay = isPercentPoints ? `${prevVal}%` : prevVal.toLocaleString("en-US");
+      return `<span title="${esc(label)} (السابق: ${prevDisplay})" class="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded-full border ${cls} shrink-0" dir="ltr">${arrow} ${text}</span>`;
+    }
+
+    function renderTopFiveKPIs(a, prev) {
+      const lbl = prev?.label || "";
+      const cards = [
+        {
+          label: "أوامر العمل الموثقة",
+          value: a.total.toLocaleString("en-US"),
+          sub: `منجز : ${a.status.done} • مواد / معلق : ${a.total - a.status.done}`,
+          valCls: "text-slate-900", icon: "📝", iconBg: "bg-blue-50 text-blue-600",
+          delta: prev ? buildDeltaBadge(a.total, prev.total, { neutral: true, label: lbl }) : ""
+        },
+        {
+          label: "نسبة الإنجاز الميداني",
+          value: `${a.closeRate}%`,
+          sub: "المهام المنجزة فعلياً",
+          valCls: "text-emerald-600", icon: "✅", iconBg: "bg-emerald-50 text-emerald-600",
+          bar: a.closeRate,
+          delta: prev ? buildDeltaBadge(a.closeRate, prev.closeRate, { isPercentPoints: true, higherIsBetter: true, label: lbl }) : ""
+        },
+        {
+          label: "اختناقات الإمداد",
+          value: a.status.parts.toLocaleString("en-US"),
+          sub: `${a.partsRate}% بلاغات بانتظار المواد`,
+          valCls: "text-rose-600", icon: "🛑", iconBg: "bg-rose-50 text-rose-600",
+          pill: `${a.partsRate}%`,
+          delta: prev ? buildDeltaBadge(a.status.parts, prev.parts, { higherIsBetter: false, label: lbl }) : ""
+        },
+        {
+          label: "بلاغات مرتفعة الأولوية",
+          value: a.prio.high.toLocaleString("en-US"),
+          sub: "الأصول والمواقع الحرجة",
+          valCls: "text-amber-600", icon: "🚨", iconBg: "bg-amber-50 text-amber-600",
+          delta: prev ? buildDeltaBadge(a.prio.high, prev.high, { higherIsBetter: false, label: lbl }) : ""
+        },
+        {
+          label: "تحليل زمن الاستجابة",
+          value: `${a.dominantDurLabel} (${a.fastRate}%)`,
+          sub: `متوسط زمن الإصلاح <1س (${a.dur.fast} أمر)`,
+          valCls: "text-teal-700 text-base sm:text-lg", icon: "⏳", iconBg: "bg-teal-50 text-teal-600",
+          span2: true,
+          delta: prev ? buildDeltaBadge(a.fastRate, prev.fastRate, { isPercentPoints: true, higherIsBetter: true, label: lbl }) : ""
+        }
+      ];
+
+      document.getElementById("topFiveKpis").innerHTML = cards.map(c => `
+        <div class="card card-hover p-3.5 sm:p-4 flex flex-col justify-between ${c.span2 ? "col-span-2 lg:col-span-1" : ""}">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-[11px] sm:text-xs font-extrabold text-slate-500">${c.label}</span>
+            <span class="w-8 h-8 rounded-xl ${c.iconBg} flex items-center justify-center text-sm shrink-0">${c.icon}</span>
+          </div>
+          <div class="my-2 flex items-center gap-1.5 flex-wrap">
+            <span class="text-xl sm:text-2xl xl:text-3xl font-black ${c.valCls}">${c.value}</span>
+            ${c.pill ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">${c.pill}</span>` : ""}
+            ${c.delta || ""}
+          </div>
+          ${c.bar !== undefined ? `<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-1.5"><div class="bg-emerald-500 h-full rounded-full" style="width:${c.bar}%"></div></div>` : ""}
+          <p class="text-[10px] sm:text-[11px] font-semibold text-slate-400 truncate">${c.sub}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderExecAndPredictive(a) {
+      const daysCount = Math.max(1, a.dailyList.length);
+      const dailyAvg = Math.round(a.total / daysCount);
+      const peakDay = [...a.dailyList].sort((x, y) => y.total - x.total)[0];
+      const isDept = STATE.auth?.user?.role === "dept";
+      const topDept = a.deptList[0];
+      const topSite = a.sitesList[0];
+      const focusTarget = isDept ? `موقع ${topSite?.name || "-"}` : (topDept?.name || "-");
+      const recent7 = a.dailyList.slice(-7);
+      const expectedDaily = recent7.length ? Math.round(recent7.reduce((s, d) => s + d.total, 0) / recent7.length) : dailyAvg;
+
+      const items = [
+        { title: "سلوك الأعطال والإغلاق الفعلي", body: `تم تسجيل <strong>${a.total.toLocaleString("en-US")}</strong> أمر عمل بمعدل <strong>${dailyAvg}</strong> أمر/يوم. ذروة الضغط في <strong>${peakDay ? formatArabicDayMonth(peakDay.dt) : "-"}</strong> بواقع <strong>${peakDay?.total || 0}</strong> أمراً.`, bg: "bg-blue-50/65 border-blue-100" },
+        { title: "التنبؤ بضغط العمل القادم", body: `يتوقع تدفق نحو <strong>${expectedDaily}</strong> أمر/يوم (قرابة <strong>${expectedDaily * 7}</strong> أسبوعياً)، مع تركز العبء الأكبر على <strong>${esc(focusTarget)}</strong>.`, bg: "bg-indigo-50/65 border-indigo-100" },
+        { title: "الاستقرار والاختناقات الحالية", body: `نسبة الإنجاز <strong>${a.closeRate}%</strong>، والإصلاح من المرة الأولى <strong>${a.ftfrRate}%</strong>، فيما تمثل طلبات المواد <strong>${a.partsRate}%</strong> (${a.status.parts} أمر).`, bg: "bg-emerald-50/65 border-emerald-100" }
+      ];
+      document.getElementById("execPredictiveGrid").innerHTML = items.map(it => `
+        <div class="rounded-2xl border p-3.5 ${it.bg}">
+          <p class="text-xs font-black text-slate-900 mb-1">${it.title}</p>
+          <p class="text-xs leading-6 text-slate-700 font-semibold">${it.body}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderDeptBarsAndDailyChart(a) {
+      document.getElementById("deptDistCountTag").textContent = `${a.deptList.length} أقسام`;
+      const maxD = a.deptList[0]?.total || 1;
+      document.getElementById("deptDistributionBars").innerHTML = a.deptList.map((d, i) => `
+        <div>
+          <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+            <span class="text-slate-700">${esc(d.name)}</span>
+            <span class="text-slate-900">${d.total.toLocaleString("en-US")}</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all" style="width:${Math.round((d.total / maxD) * 100)}%; background:${DEPT_COLORS[i % DEPT_COLORS.length]};"></div>
+          </div>
+        </div>
+      `).join("") || `<p class="text-xs text-slate-400 text-center py-6">لا توجد بيانات.</p>`;
+
+      const days = a.dailyList.slice(-15);
+      const maxDayVal = Math.max(...days.map(d => d.total), 1);
+      document.getElementById("dailyFlowMeta").textContent = days.length ? `${formatArabicDayMonth(days[0].dt)} — ${formatArabicDayMonth(days[days.length - 1].dt)}` : "-";
+
+      destroyChart("dailyFlow");
+      STATE.charts.dailyFlow = new Chart(document.getElementById("dailyFlowChart"), {
+        type: "bar",
+        data: {
+          labels: days.map(d => formatArabicDayMonth(d.dt)),
+          datasets: [{
+            data: days.map(d => d.total),
+            backgroundColor: days.map(d => d.total === maxDayVal ? "#0f766e" : "#2dd4bf"),
+            borderRadius: 6,
+            maxBarThickness: 28
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, datalabels: { anchor: "end", align: "top", offset: 1, color: "#334155", font: { size: 10, weight: "800" } } },
+          scales: { y: { beginAtZero: true, suggestedMax: maxDayVal * 1.18, grid: { color: "#f1f5f9" }, ticks: { font: { size: 10 } } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+        }
+      });
+    }
+
+    function renderStatusSitesFollowup(a) {
+      const stRows = [
+        { label: "تم إنجاز العمل", val: a.status.done, dot: "bg-emerald-500", badge: "bg-emerald-50 text-emerald-700" },
+        { label: "بحاجة إلى مواد", val: a.status.parts, dot: "bg-rose-500", badge: "bg-rose-50 text-rose-700" },
+        { label: "تحويل لقسم آخر", val: a.status.transfer, dot: "bg-amber-500", badge: "bg-amber-50 text-amber-700" },
+        { label: "معلق / قيد الإجراء", val: a.status.pending, dot: "bg-slate-400", badge: "bg-slate-100 text-slate-700" }
+      ];
+      document.getElementById("statusBreakdownBox").innerHTML = stRows.map(s => `
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-700"><span class="w-2.5 h-2.5 rounded-full ${s.dot}"></span><span>${s.label}</span></div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${s.badge}">${s.val.toLocaleString("en-US")}</span>
+        </div>
+      `).join("");
+
+      const t = a.total || 1;
+      const pLow = Math.round((a.prio.low / t) * 100), pMed = Math.round((a.prio.medium / t) * 100), pHigh = Math.max(0, 100 - pLow - pMed);
+      document.getElementById("priorityBreakdownBox").innerHTML = `
+        <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-100">
+          <div class="bg-emerald-500 h-full" style="width:${pLow}%"></div>
+          <div class="bg-amber-400 h-full" style="width:${pMed}%"></div>
+          <div class="bg-rose-500 h-full" style="width:${pHigh}%"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-extrabold">
+          <span class="text-emerald-700">● منخفضة (${a.prio.low})</span>
+          <span class="text-amber-700">● متوسطة (${a.prio.medium})</span>
+          <span class="text-rose-700">● مرتفعة (${a.prio.high})</span>
+        </div>`;
+
+      const maxS = a.sitesList[0]?.total || 1;
+      document.getElementById("topLocationsDetailedList").innerHTML = a.sitesList.slice(0, 9).map(s => `
+        <div class="pb-2.5 border-b border-slate-100 last:border-0">
+          <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+            <span class="text-slate-800">${esc(s.name)}</span>
+            <span class="text-teal-700">${s.total}</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-1.5">
+            <div class="bg-teal-500 h-full rounded-full" style="width:${Math.round((s.total / maxS) * 100)}%"></div>
+          </div>
+          <div class="flex flex-wrap gap-1">${s.topFloors.map(([fl, c]) => `<span class="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded-md">${esc(fl)} (${c})</span>`).join("")}</div>
+        </div>
+      `).join("") || `<p class="text-xs text-slate-400 text-center py-6">لا توجد مواقع.</p>`;
+
+      document.getElementById("urgentFollowupCount").textContent = `${a.openRecords.length} أمر`;
+      document.getElementById("urgentFollowupList").innerHTML = a.openRecords.length === 0
+        ? `<div class="p-4 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold text-center">✅ جميع الأوامر مغلقة.</div>`
+        : a.openRecords.slice(0, 12).map(r => {
+            const stBadge = isParts(r) ? "bg-rose-100 text-rose-700" : (isTransfer(r) ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-700");
+            return `
+              <div onclick="openRecordByIndex(${r._idx})" class="clickable-item p-2.5 rounded-xl border border-slate-100 bg-slate-50/80 hover:bg-rose-50/40 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-slate-900 truncate">${esc(r.wo || "بدون رقم")} — ${esc(r.srv || "-")}</p>
+                  <p class="text-[10px] font-semibold text-slate-500 truncate">${esc(r.loc || "-")} • ${esc(r.d)} • منذ ${r.ageDays} يوم</p>
+                </div>
+                <span class="shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${stBadge}">${esc(r.st || "معلق")}</span>
+              </div>`;
+          }).join("");
+    }
+
+    function renderDeptNineCardsAndStrategy(a) {
+      const depts = a.deptList;
+      if (!depts.length) {
+        document.getElementById("deptNineCardsGrid").innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center">لا توجد بيانات أقسام.</p>`;
+        document.getElementById("deptStrategicSummaryGrid").innerHTML = "";
+        return;
+      }
+      const maxBy = fn => [...depts].sort((x, y) => fn(y) - fn(x) || y.total - x.total)[0];
+      const minBy = fn => [...depts].sort((x, y) => fn(x) - fn(y) || y.total - x.total)[0];
+
+      const nine = [
+        { title: "إجمالي الأوامر الموثقة للفترة", val: a.total.toLocaleString("en-US"), sub: `منجز (بدون احتساب المحول): ${a.status.done} • مواد / معلق: ${a.total - a.status.done}`, cls: "bg-slate-50 border-slate-200 text-slate-900" },
+        { title: "متصدر الوقائي", val: maxBy(d => d.ppmRate).name, sub: `${maxBy(d => d.ppmRate).ppmRate}% وقائي (${maxBy(d => d.ppmRate).ppm} أمر)`, cls: "bg-emerald-50/80 border-emerald-200 text-emerald-900" },
+        { title: "متصدر الإغلاق", val: maxBy(d => d.closeRate).name, sub: `${maxBy(d => d.closeRate).closeRate}% إنجاز (${maxBy(d => d.closeRate).done} منجز)`, cls: "bg-teal-50/80 border-teal-200 text-teal-900" },
+        { title: "أعلى سرعة إنجاز", val: maxBy(d => d.fastRate).name, sub: `${maxBy(d => d.fastRate).fastRate}% أقل من ساعة`, cls: "bg-sky-50/80 border-sky-200 text-sky-900" },
+        { title: "أعلى عبء", val: maxBy(d => d.total).name, sub: `${maxBy(d => d.total).total} أمر عمل`, cls: "bg-amber-50/80 border-amber-200 text-amber-900" },
+        { title: "أقل سرعة إنجاز", val: minBy(d => d.fastRate).name, sub: `${minBy(d => d.fastRate).fastRate}% أقل من ساعة`, cls: "bg-violet-50/80 border-violet-200 text-violet-900" },
+        { title: "أقل إغلاق", val: minBy(d => d.closeRate).name, sub: `${minBy(d => d.closeRate).closeRate}% إنجاز`, cls: "bg-pink-50/80 border-pink-200 text-pink-900" },
+        { title: "أعلى تراكم", val: maxBy(d => d.open).open > 0 ? maxBy(d => d.open).name : "لا يوجد تراكم", sub: `${maxBy(d => d.open).open} قيد الانتظار`, cls: "bg-rose-50/80 border-rose-200 text-rose-900" },
+        { title: "أقل وقائي", val: minBy(d => d.ppmRate).name, sub: `${minBy(d => d.ppmRate).ppmRate}% وقائي`, cls: "bg-orange-50/80 border-orange-200 text-orange-900" }
+      ];
+
+      document.getElementById("deptNineCardsGrid").innerHTML = nine.map(c => `
+        <div class="rounded-2xl border p-3.5 sm:p-4 card-hover ${c.cls}">
+          <p class="text-[11px] font-extrabold opacity-75">${c.title}</p>
+          <p class="text-base sm:text-lg font-black mt-1">${esc(c.val)}</p>
+          <p class="text-xs font-bold opacity-80 mt-0.5">${esc(c.sub)}</p>
+        </div>
+      `).join("");
+
+      document.getElementById("deptStrategicSummaryGrid").innerHTML = depts.map(d => {
+        const q = d.closeRate >= 98 ? { txt: "ممتاز", cls: "bg-emerald-100 text-emerald-800" }
+          : (d.closeRate >= 92 ? { txt: "جيد جداً", cls: "bg-teal-100 text-teal-800" } : { txt: "يحتاج متابعة", cls: "bg-amber-100 text-amber-800" });
+        let rec = "الحفاظ على وتيرة الأداء الممتازة ومواصلة جدولة الصيانة الوقائية.";
+        if (d.open >= 5) rec = `تسريع توريد المواد وإغلاق التراكم المفتوح (${d.open} أمر) مع مراجعة أولويات الشفت الصباحي.`;
+        else if (d.ppmRate < 15 && !isServiceDept(d.name)) rec = "رفع حصة الصيانة الوقائية (PPM) للحد من الأعطال التصحيحية المتكررة وخفض العبء.";
+        else if (d.fastRate < 40) rec = "مراجعة توزيع الفنيين وتجهيز حقيبة قطع الغيار السريعة لرفع نسبة الإنجاز خلال أقل من ساعة.";
+        return `
+          <div class="rounded-2xl border border-slate-200/90 bg-slate-50/60 p-3.5 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-sm font-black text-slate-900">${esc(d.name)}</h4>
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
+                <span class="px-2 py-0.5 rounded-full ${q.cls}">جودة: ${q.txt}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">إنجاز ${d.closeRate}%</span>
+                <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">وقائي ${d.ppmRate}%</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 font-semibold leading-6">${rec}</p>
+          </div>`;
+      }).join("");
+    }
+
+    function renderFieldEightKPIsAndROI(a) {
+      const top3Srv = a.servicesNoPPMByCount.slice(0, 3);
+      const top3PpmSites = [...a.sitesList].sort((x, y) => (y.ppm + y.emerg) - (x.ppm + x.emerg)).slice(0, 3);
+
+      document.getElementById("fieldEightCardsGrid").innerHTML = `
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-xs font-extrabold text-slate-500">اختناقات الإمداد</p>
+          <p class="text-2xl font-black text-rose-600 mt-1">${a.partsRate}%</p>
+          <p class="text-[11px] font-bold text-slate-500 mt-1">${a.status.parts} أمر بحاجة لمواد</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-xs font-extrabold text-slate-500">التوازن الاستراتيجي (PPM / CM)</p>
+          <p class="text-2xl font-black text-indigo-700 mt-1">${a.ppmRate}% / ${a.cmRate}%</p>
+          <p class="text-[11px] font-bold text-slate-500 mt-1">${a.ppm} وقائي مقابل ${a.cm} تصحيحي</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-xs font-extrabold text-slate-500">نسبة الإنجاز السريع</p>
+          <p class="text-2xl font-black text-teal-700 mt-1">${a.fastRate}%</p>
+          <p class="text-[11px] font-bold text-slate-500 mt-1">${a.dur.fast} أمر خلال أقل من ساعة</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-xs font-extrabold text-slate-500">النمط السائد لمدة الإنجاز</p>
+          <p class="text-xl font-black text-slate-900 mt-1.5">${a.dominantDurLabel}</p>
+          <p class="text-[11px] font-bold text-slate-500 mt-1">الأكثر تكراراً بين البلاغات</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-xs font-extrabold text-slate-500">نسبة الإنجاز الميداني</p>
+          <p class="text-2xl font-black text-emerald-600 mt-1">${a.closeRate}%</p>
+          <p class="text-[11px] font-bold text-slate-500 mt-1">${a.status.done} منجز من أصل ${a.total}</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <div class="flex items-center justify-between gap-1 mb-2">
+            <p class="text-xs font-extrabold text-slate-500">تحليل الخدمة (الأكثر طلباً)</p>
+            <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-teal-50 text-teal-700">بدون الوقائي</span>
+          </div>
+          <div class="space-y-1 text-[11px] font-bold">
+            ${top3Srv.map(s => `<div class="flex justify-between gap-1"><span class="truncate text-slate-700">${esc(s.name)}</span><span class="text-teal-700 shrink-0">${s.count} أمر</span></div>`).join("") || `<span class="text-slate-400">لا توجد بيانات</span>`}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-xs font-extrabold text-slate-500 mb-2">تحليل مستوى الجهد</p>
+          <div class="space-y-1 text-[11px] font-bold">
+            <div class="flex justify-between"><span class="text-emerald-700">منخفض</span><span>${a.effort.low}</span></div>
+            <div class="flex justify-between"><span class="text-amber-700">متوسط</span><span>${a.effort.medium}</span></div>
+            <div class="flex justify-between"><span class="text-rose-700">مرتفع</span><span>${a.effort.high}</span></div>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-xs font-extrabold text-slate-500 mb-2">الموقع الأعلى بالوقائي والطارئ</p>
+          <div class="space-y-1 text-[11px] font-bold">
+            ${top3PpmSites.map(s => `<div class="flex justify-between gap-1"><span class="truncate text-slate-700">${esc(s.name)}</span><span class="text-indigo-700 shrink-0">${s.ppm + s.emerg}</span></div>`).join("")}
+          </div>
+        </div>`;
+
+      const days = a.dailyList.slice(-15);
+      const roiVals = days.map(d => Math.min(100, Math.round((d.total ? (d.ppm / d.total) * 100 : 0) * 0.65 + (d.total ? (d.done / d.total) * 100 : 0) * 0.35)));
+      const avgRoi = roiVals.length ? Math.round(roiVals.reduce((s, v) => s + v, 0) / roiVals.length) : 0;
+      document.getElementById("roiAvgBadge").textContent = `متوسط الاستقرار الوقائي: ${avgRoi}%`;
+
+      destroyChart("roiDaily");
+      STATE.charts.roiDaily = new Chart(document.getElementById("roiDailyChart"), {
+        type: "bar",
+        data: { labels: days.map(d => formatArabicDayMonth(d.dt)), datasets: [{ data: roiVals, backgroundColor: "#10b981", borderRadius: 6, maxBarThickness: 28 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, datalabels: { anchor: "end", align: "top", color: "#065f46", font: { size: 10, weight: "800" }, formatter: v => `${v}%` } },
+          scales: { y: { beginAtZero: true, max: 112, grid: { color: "#e2e8f0" }, ticks: { callback: v => v + "%", font: { size: 10 } } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+        }
+      });
+
+      const ppmDays = a.dailyList.filter(d => d.ppm > 0);
+      document.getElementById("ppmDaysCountBadge").textContent = `${ppmDays.length} يوم نشط`;
+      document.getElementById("ppmCalendarGrid").innerHTML = ppmDays.map(d => {
+        const deptsStr = Object.entries(d.ppmDepts).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${esc(k)}: ${v}`).join(" • ");
+        return `
+          <div class="rounded-xl border border-slate-200 bg-white p-3 flex flex-col justify-between gap-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-800">${formatArabicDayMonth(d.dt)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800">PPM ${d.ppm}</span>
+            </div>
+            <p class="text-[11px] font-semibold text-slate-500 leading-5">${deptsStr}</p>
+          </div>`;
+      }).join("") || `<p class="text-xs text-slate-400 col-span-full text-center py-4">لا توجد أوامر صيانة وقائية في هذا النطاق.</p>`;
+    }
+
+    function renderFloorsTechsShifts(a) {
+      const topFl = a.floorsList.slice(0, 8);
+      const maxFl = topFl[0]?.count || 1;
+      document.getElementById("topFloorsDrainList").innerHTML = topFl.map(f => `
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-slate-700 truncate max-w-[75%]">${esc(f.name)}</span>
+            <span class="text-slate-900">${f.count}</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="bg-teal-500 h-full rounded-full" style="width:${Math.round((f.count / maxFl) * 100)}%"></div>
+          </div>
+        </div>
+      `).join("") || `<p class="text-xs text-slate-400 text-center py-6">لا توجد بيانات.</p>`;
+
+      document.getElementById("activeTechsPill").textContent = `${a.techList.length} فني`;
+      const topTech = a.techList.slice(0, 10);
+      document.getElementById("techProductivityBars").innerHTML = topTech.map(t => {
+        const donePct = t.total ? Math.round((t.done / t.total) * 100) : 0;
+        const openPct = Math.max(0, 100 - donePct);
+        const safeName = encodeURIComponent(t.name);
+        return `
+          <div onclick="openTechModal(decodeURIComponent('${safeName}'))" class="clickable-item rounded-2xl border border-slate-200/90 bg-slate-50/75 hover:bg-teal-50/50 hover:border-teal-300 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-black text-slate-900 truncate flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0"></span>
+                <span>${esc(t.name)}</span>
+              </span>
+              <span class="text-[11px] font-bold text-slate-500 shrink-0">
+                <strong class="text-emerald-700">منجز ${t.done}</strong> • <strong class="${t.open > 0 ? "text-rose-600" : "text-slate-400"}">معلق ${t.open}</strong>
+              </span>
+            </div>
+            <div class="w-full h-2 bg-slate-200/70 rounded-full overflow-hidden flex">
+              <div class="bg-emerald-600 h-full rounded-r-full" style="width:${donePct}%"></div>
+              <div class="bg-rose-300 h-full" style="width:${openPct}%"></div>
+            </div>
+          </div>`;
+      }).join("") || `<p class="text-xs text-slate-400 text-center py-6">لا توجد أسماء فنيين.</p>`;
+
+      document.getElementById("shiftsFairnessBox").innerHTML = a.byShift.map(s => {
+        const share = a.total ? Math.round((s.total / a.total) * 100) : 0;
+        const rate = s.total ? Math.round((s.done / s.total) * 100) : 0;
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-900">${s.label}</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-black bg-teal-50 text-teal-700">${s.total} أمر (${share}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200/70 rounded-full overflow-hidden">
+              <div class="bg-teal-600 h-full rounded-full" style="width:${share}%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] font-bold text-slate-500">
+              <span>إنجاز فعلي: <strong class="text-emerald-700">${rate}%</strong></span>
+              <span>بانتظار مواد: <strong class="text-rose-600">${s.parts}</strong></span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderAlert48hSection(a) {
+      document.getElementById("alert48hCountBadge").textContent = `${a.alerts48h.length} تنبيه متكرر`;
+      document.getElementById("alert48hGrid").innerHTML = a.alerts48h.length === 0
+        ? `<div class="col-span-full text-xs font-bold text-emerald-700 bg-emerald-50 rounded-xl p-3">✅ لا توجد أعطال تصحيحية متكررة خلال آخر 48 ساعة.</div>`
+        : a.alerts48h.slice(0, 9).map((x, idx) => `
+          <div onclick="openRecurringModal('48h', ${idx})" class="clickable-item bg-white border border-rose-200 hover:border-rose-400 rounded-2xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-slate-900 truncate">${esc(x.loc || "-")}</span>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700">${x.count} بلاغات</span>
+            </div>
+            <p class="text-xs font-bold text-rose-700">${esc(x.srv || "-")} <span class="text-[10px] text-slate-400">(${esc(x.dept)})</span></p>
+            <div class="flex items-center justify-between text-[10px] font-semibold text-slate-500 pt-1 border-t border-rose-50">
+              <span class="truncate">أوامر: ${esc(x.wos.slice(0, 4).join("، "))}</span>
+              <span class="text-rose-600 font-extrabold shrink-0 mr-1">التفاصيل ←</span>
+            </div>
+          </div>
+        `).join("");
+    }
+
+    function renderAlert7dSection(a) {
+      document.getElementById("alert7dCountBadge").textContent = `${a.alerts7d.length} حالة متكررة مرصودة`;
+      const showCount = STATE.expanded.alert7d ? a.alerts7d.length : 6;
+      const slice = a.alerts7d.slice(0, showCount);
+      document.getElementById("alert7dGrid").innerHTML = slice.length === 0
+        ? `<div class="col-span-full text-xs font-bold text-emerald-700 bg-emerald-50 rounded-xl p-3">✅ لا توجد حالات تكرار تصحيحية خلال آخر 7 أيام.</div>`
+        : slice.map((x, idx) => `
+          <div onclick="openRecurringModal('7d', ${idx})" class="clickable-item bg-white border border-amber-200 hover:border-amber-400 rounded-2xl p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-slate-900 truncate">${esc(x.loc || "-")}</span>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700">${x.count} مرات</span>
+            </div>
+            <p class="text-xs font-bold text-slate-700">${esc(x.srv || "-")} <span class="text-[10px] text-slate-400">(${esc(x.dept)})</span></p>
+            <div class="flex items-center justify-between text-[10px] font-semibold text-slate-500 pt-1 border-t border-amber-50">
+              <span class="truncate">أوامر: ${esc(x.wos.slice(0, 5).join("، "))}</span>
+              <span class="text-amber-700 font-extrabold shrink-0 mr-1">التفاصيل ←</span>
+            </div>
+          </div>
+        `).join("");
+
+      const btn = document.getElementById("toggleAll7dBtn");
+      if (a.alerts7d.length > 6) {
+        btn.classList.remove("hidden");
+        btn.textContent = STATE.expanded.alert7d ? "طي القائمة" : `عرض جميع الحالات (${a.alerts7d.length})`;
+      } else btn.classList.add("hidden");
+    }
+
+    function renderTransferredSection(a) {
+      document.getElementById("transferredCountBadge").textContent = `${a.transferredRecords.length} أمر محوّل`;
+      if (!a.transferredRecords.length) {
+        document.getElementById("transferredAnalysisGrid").innerHTML = `<p class="text-xs text-slate-400 col-span-full text-center py-3">لا توجد أوامر محوّلة بين الأقسام.</p>`;
+        return;
+      }
+      const srvMap = {}, locMap = {};
+      a.transferredRecords.forEach(r => {
+        srvMap[r.srv || "غير محدد"] = (srvMap[r.srv || "غير محدد"] || 0) + 1;
+        locMap[r.loc || "غير محدد"] = (locMap[r.loc || "غير محدد"] || 0) + 1;
+      });
+      const block = (title, map) => `
+        <div class="bg-slate-50/75 border border-slate-200/80 rounded-2xl p-3.5">
+          <p class="text-xs font-black text-slate-700 mb-2.5">${title}</p>
+          <div class="space-y-2">${Object.entries(map).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([k, v]) => `
+            <div class="flex justify-between text-xs font-bold"><span class="text-slate-700 truncate">${esc(k)}</span><span class="px-2 py-0.5 rounded bg-violet-100 text-violet-800">${v}</span></div>`).join("")}</div>
+        </div>`;
+      document.getElementById("transferredAnalysisGrid").innerHTML = block("أكثر الخدمات تحويلاً", srvMap) + block("أكثر المواقع تحويلاً", locMap);
+    }
+
+    function renderTimeAndAssetDrain(a) {
+      const topH = a.servicesByHours.slice(0, 6);
+      const maxH = topH[0]?.hours || 1;
+      document.getElementById("timeDrainList").innerHTML = topH.map(s => {
+        const pct = a.totalHours ? Math.round((s.hours / a.totalHours) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-slate-800 truncate max-w-[52%]">${esc(s.name)}</span>
+              <span class="text-amber-700">${s.hours.toFixed(1)} ساعة (${pct}% • ${s.count})</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="bg-amber-400 h-full rounded-full" style="width:${Math.round((s.hours / maxH) * 100)}%"></div>
+            </div>
+          </div>`;
+      }).join("") || `<p class="text-xs text-slate-400">لا توجد بيانات.</p>`;
+
+      document.getElementById("assetDrainList").innerHTML = a.assetDrain.map((as, idx) => {
+        const topS = Object.entries(as.topSrv).sort((x, y) => y[1] - x[1])[0]?.[0] || "-";
+        return `
+          <div onclick="openAssetDrainModal(${idx})" class="clickable-item flex items-center justify-between gap-2 p-3 rounded-2xl bg-rose-50/55 border border-rose-100 hover:border-rose-300 hover:bg-rose-50">
+            <div class="min-w-0">
+              <p class="text-xs font-black text-slate-900 truncate">${esc(as.site)}</p>
+              <p class="text-[10px] font-semibold text-slate-500 truncate">الأبرز: ${esc(topS)} • ${as.hours.toFixed(1)} ساعة • اضغط للتفاصيل</p>
+            </div>
+            <span class="shrink-0 px-2.5 py-1 rounded-xl bg-rose-600 text-white text-xs font-black">${as.cmCount} عطل</span>
+          </div>`;
+      }).join("") || `<p class="text-xs text-emerald-700">✅ لا توجد أصول متجاوزة للمعدل.</p>`;
+    }
+
+    function renderInventoryWeeklyParts(a) {
+      const top5 = a.servicesNoPPMByCount.slice(0, 5);
+      const max5 = top5[0]?.count || 1;
+      document.getElementById("top5InventoryServices").innerHTML = top5.map(s => `
+        <div>
+          <div class="flex justify-between text-xs font-extrabold mb-1">
+            <span class="text-slate-700 truncate">${esc(s.name)}</span>
+            <span class="text-teal-700">${s.count}</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="bg-teal-500 h-full rounded-full" style="width:${Math.round((s.count / max5) * 100)}%"></div>
+          </div>
+        </div>
+      `).join("") || `<p class="text-xs text-slate-400">لا توجد خدمات.</p>`;
+
+      const diffPct = a.prevWeek ? Math.round(((a.curWeek - a.prevWeek) / a.prevWeek) * 100) : 0;
+      const wb = document.getElementById("weeklyDeltaBadge");
+      wb.textContent = a.prevWeek ? `${diffPct >= 0 ? "+" : ""}${diffPct}% عن السابق` : "أسبوع واحد";
+      wb.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-full ${diffPct > 0 ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}`;
+
+      destroyChart("weeklyCompare");
+      STATE.charts.weeklyCompare = new Chart(document.getElementById("weeklyCompareChart"), {
+        type: "bar",
+        data: { labels: ["الأسبوع الحالي", "الأسبوع السابق"], datasets: [{ data: [a.curWeek, a.prevWeek], backgroundColor: ["#0d9488", "#94a3b8"], borderRadius: 10, maxBarThickness: 56 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false }, datalabels: { anchor: "end", align: "top", color: "#1e293b", font: { size: 12, weight: "900" } } },
+          scales: { y: { beginAtZero: true, suggestedMax: Math.max(a.curWeek, a.prevWeek, 10) * 1.2, grid: { color: "#f1f5f9" } }, x: { grid: { display: false } } }
+        }
+      });
+
+      document.getElementById("partsDetailCount").textContent = a.partsRecords.length;
+      document.getElementById("partsDetailList").innerHTML = a.partsRecords.slice(0, 8).map(r => `
+        <div onclick="openRecordByIndex(${r._idx})" class="clickable-item p-2.5 rounded-xl bg-rose-50/45 border border-rose-100 hover:bg-rose-50 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-black text-slate-900 truncate">#${esc(r.wo || "-")} — ${esc(r.srv || "-")}</p>
+            <p class="text-[10px] font-semibold text-slate-500 truncate">${esc(r.loc || "-")} • ${esc(r.fl || "-")}</p>
+          </div>
+          <span class="shrink-0 px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 text-[10px] font-black">منذ ${r.ageDays} يوم</span>
+        </div>
+      `).join("") || `<p class="text-xs text-emerald-700 text-center py-6 font-bold">✅ لا توجد بلاغات بانتظار مواد.</p>`;
+    }
+
+    function renderHeatmapLowEffBalance(a) {
+      const flatMax = Math.max(1, ...a.heatmap.flat());
+      const slots = ["12ص-6ص", "6ص-12م", "12م-6م", "6م-12ص"];
+      let html = `<table class="w-full text-[11px] text-center border-separate border-spacing-1 min-w-[300px]"><thead><tr class="text-slate-500 font-extrabold"><th>اليوم</th>${slots.map(s => `<th>${s}</th>`).join("")}</tr></thead><tbody>`;
+      ARABIC_DAYS.forEach((day, di) => {
+        html += `<tr><td class="font-extrabold text-slate-700 text-right pr-1">${day}</td>`;
+        a.heatmap[di].forEach(val => {
+          const r = val / flatMax;
+          const bg = val === 0 ? "bg-slate-50 text-slate-400" : (r > 0.65 ? "bg-teal-600 text-white" : (r > 0.35 ? "bg-teal-400 text-white" : (r > 0.12 ? "bg-teal-200 text-teal-900" : "bg-teal-50 text-teal-800")));
+          html += `<td class="py-1.5 px-2 rounded-lg font-black ${bg}">${val}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      document.getElementById("peakHeatmapBox").innerHTML = html;
+
+      document.getElementById("lowEffLongCount").textContent = `${a.lowEffLongList.length} حالة`;
+      document.getElementById("lowEffLongList").innerHTML = a.lowEffLongList.slice(0, 6).map(r => `
+        <div onclick="openRecordByIndex(${r._idx})" class="clickable-item p-2.5 rounded-xl bg-amber-50/50 border border-amber-100 hover:bg-amber-50 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold text-slate-900 truncate">${esc(r.wo || "-")} — ${esc(r.srv || "-")}</p>
+            <p class="text-[10px] font-semibold text-slate-500 truncate">${esc(r.loc || "-")} • ${esc(r.d)}</p>
+          </div>
+          <span class="shrink-0 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-black">${esc(r.du || "-")}</span>
+        </div>
+      `).join("") || `<p class="text-xs text-emerald-700 text-center py-6 font-bold">✅ لا توجد حالات شاذة.</p>`;
+
+      document.getElementById("deptShiftBalanceList").innerHTML = a.deptShiftList.slice(0, 8).map(ds => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold text-slate-800 truncate">${esc(ds.label)}</p>
+            <p class="text-[10px] font-semibold text-slate-500">حصة ${a.total ? Math.round((ds.count / a.total) * 100) : 0}%</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 text-xs font-black text-slate-900">${ds.count}</span>
+        </div>
+      `).join("");
+    }
+
+    function renderSitesTableAndDocQuality(a) {
+      document.getElementById("sitesTableCount").textContent = `${a.sitesList.length} موقع`;
+      document.getElementById("sitesComparisonBody").innerHTML = a.sitesList.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2.5 font-extrabold text-slate-800">${esc(s.name)}</td>
+          <td class="p-2.5 text-center font-black text-slate-900">${s.total}</td>
+          <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${s.closeRate >= 95 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${s.closeRate}%</span></td>
+          <td class="p-2.5 text-center font-bold text-teal-700">${s.fastRate}%</td>
+          <td class="p-2.5 text-center font-bold text-indigo-700">${s.ppmRate}%</td>
+          <td class="p-2.5 text-center font-bold text-rose-600">${s.emergRate}%</td>
+          <td class="p-2.5 text-center font-bold ${s.parts > 0 ? "text-rose-600" : "text-slate-400"}">${s.partsRate}% (${s.parts})</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("docQualityBox").innerHTML = `
+        <div class="flex items-end justify-between mb-2">
+          <span class="text-4xl font-black text-teal-700">${a.docQualityRate}%</span>
+          <span class="text-xs font-bold text-slate-500">وثّق ${a.withReport} من ${a.total}</span>
+        </div>
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden"><div class="bg-teal-500 h-full rounded-full" style="width:${a.docQualityRate}%"></div></div>`;
+
+      document.getElementById("docQualitySplit").innerHTML = `
+        <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-center">
+          <p class="text-[11px] font-bold text-emerald-700">يحتوي تقرير فني</p>
+          <p class="text-2xl font-black text-emerald-800 mt-1">${a.withReport.toLocaleString("en-US")}</p>
+        </div>
+        <div class="rounded-xl bg-rose-50 border border-rose-100 p-3 text-center">
+          <p class="text-[11px] font-bold text-rose-700">بدون تقرير فني</p>
+          <p class="text-2xl font-black text-rose-800 mt-1">${a.withoutReport.toLocaleString("en-US")}</p>
+        </div>`;
+    }
+
+    function renderWorkdaysAndSmartNotes(a) {
+      const wdAvg = a.workdays.days.size ? Math.round(a.workdays.count / a.workdays.days.size) : 0;
+      const weAvg = a.weekend.days.size ? Math.round(a.weekend.count / a.weekend.days.size) : 0;
+      document.getElementById("workdaysVsWeekendBox").innerHTML = `
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+          <p class="text-xs font-extrabold text-slate-500">أيام العمل (الأحد - الخميس)</p>
+          <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">${a.workdays.count.toLocaleString("en-US")} <span class="text-xs font-bold text-slate-500">أمر</span></p>
+          <p class="text-[11px] font-bold text-teal-700 mt-2">المعدل اليومي: ${wdAvg} (${a.workdays.days.size} يوم)</p>
+        </div>
+        <div class="rounded-2xl bg-amber-50/60 border border-amber-200 p-4">
+          <p class="text-xs font-extrabold text-amber-800">عطلة الأسبوع (الجمعة - السبت)</p>
+          <p class="text-2xl sm:text-3xl font-black text-amber-900 mt-1">${a.weekend.count.toLocaleString("en-US")} <span class="text-xs font-bold text-amber-700">أمر</span></p>
+          <p class="text-[11px] font-bold text-amber-800 mt-2">المعدل اليومي: ${weAvg} (${a.weekend.days.size} يوم)</p>
+        </div>`;
+
+      const totalSmart = a.smartNotes.reduce((s, c) => s + c.count, 0);
+      document.getElementById("smartNotesTotalBadge").textContent = `${totalSmart} إشارة فنية مصنفة`;
+      document.getElementById("topNotesKeywordsGrid").innerHTML = a.smartNotes.length === 0
+        ? `<p class="text-xs text-slate-400 col-span-full text-center py-6">لا توجد تقارير فنية تقنية بعد استبعاد عبارات الإغلاق الروتينية (JOB DONE / تم الإنجاز).</p>`
+        : a.smartNotes.slice(0, 8).map((c, idx) => `
+          <div onclick="openSmartNoteModal(${idx})" class="clickable-item rounded-2xl border border-slate-200 bg-slate-50/75 hover:bg-indigo-50/60 hover:border-indigo-300 p-3 text-center flex flex-col items-center justify-between gap-1">
+            <span class="text-xl">${c.icon}</span>
+            <p class="text-xs font-black text-slate-800 leading-snug">${esc(c.label)}</p>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-teal-50 text-teal-700 border border-teal-200">${c.count} بلاغ</span>
+          </div>
+        `).join("");
+    }
+
+    function renderCriticalAreas(a) {
+      const c = a.critical;
+      document.getElementById("criticalAreaBadge").textContent = `${c.total} أمر حرج`;
+      document.getElementById("criticalAreasKpis").innerHTML = `
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-center"><p class="text-[11px] font-bold text-slate-500">إجمالي البلاغات الحرجة</p><p class="text-2xl font-black text-slate-900 mt-1">${c.total}</p></div>
+        <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-center"><p class="text-[11px] font-bold text-emerald-700">نسبة الإنجاز الحرج</p><p class="text-2xl font-black text-emerald-800 mt-1">${c.total ? Math.round((c.done / c.total) * 100) : 0}%</p></div>
+        <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 text-center"><p class="text-[11px] font-bold text-sky-700">استجابة (&lt; 1 ساعة)</p><p class="text-2xl font-black text-sky-800 mt-1">${c.total ? Math.round((c.fast / c.total) * 100) : 0}%</p></div>
+        <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 text-center"><p class="text-[11px] font-bold text-rose-700">متأخرة (مرتفعة)</p><p class="text-2xl font-black text-rose-800 mt-1">${c.highOpen}</p></div>`;
+    }
+
+    function renderFTFRAndAnomalies(a) {
+      document.getElementById("ftfrBadge").textContent = `${a.ftfrRate}% إصلاح من المرة الأولى`;
+      document.getElementById("ftfrSummaryCards").innerHTML = `
+        <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-center"><p class="text-[11px] font-bold text-emerald-700">إنجاز بدون تكرار</p><p class="text-2xl font-black text-emerald-800 mt-0.5">${a.firstTimeOk}</p></div>
+        <div class="rounded-xl bg-rose-50 border border-rose-100 p-3 text-center"><p class="text-[11px] font-bold text-rose-700">إعادة عمل (7 أيام)</p><p class="text-2xl font-black text-rose-800 mt-0.5">${a.reworkCount}</p></div>`;
+      document.getElementById("reworkServicesList").innerHTML = a.reworkServices.map(([srv, cnt]) => `
+        <div class="flex justify-between text-xs font-bold py-1 border-b border-slate-100 last:border-0"><span class="text-slate-700">${esc(srv)}</span><span class="text-rose-700">${cnt} تكرار</span></div>
+      `).join("") || `<p class="text-xs text-emerald-700 font-bold">✅ لا توجد حالات إعادة عمل مرصودة.</p>`;
+
+      document.getElementById("anomalyDurationBadge").textContent = `${a.anomalousDurList.length} حالة`;
+      document.getElementById("anomalyDurationList").innerHTML = a.anomalousDurList.slice(0, 7).map(r => `
+        <div onclick="openRecordByIndex(${r._idx})" class="clickable-item p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-amber-50/40 flex items-center justify-between gap-2">
+          <div class="min-w-0"><p class="text-xs font-black text-slate-900 truncate">${esc(r.wo || "-")} — ${esc(r.srv || "-")}</p><p class="text-[10px] font-semibold text-slate-500 truncate">${esc(r.loc || "-")} • الجهد: ${esc(r.ef || "-")}</p></div>
+          <span class="shrink-0 px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-black">${esc(r.du || "-")}</span>
+        </div>
+      `).join("") || `<p class="text-xs text-emerald-700 text-center py-6 font-bold">✅ لا توجد حالات شاذة.</p>`;
+    }
+
+    function renderNetBacklogAndWeightedLoad(a) {
+      document.getElementById("dailyNetBacklogList").innerHTML = [...a.dailyList].reverse().slice(0, 14).map(d => {
+        const net = d.total - d.done;
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 border border-slate-100 text-xs">
+            <span class="font-black text-slate-800">${formatArabicDayMonth(d.dt)}</span>
+            <div class="flex items-center gap-2.5 font-bold">
+              <span class="text-slate-600">وارد: <strong class="text-slate-900">${d.total}</strong></span>
+              <span class="text-emerald-700">مغلق: <strong>${d.done}</strong></span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-black ${net > 0 ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-700"}">${net > 0 ? "+" + net : "0"}</span>
+            </div>
+          </div>`;
+      }).join("");
+
+      const wDepts = [...a.deptList].sort((x, y) => y.weight - x.weight), maxWD = wDepts[0]?.weight || 1;
+      document.getElementById("weightedDeptList").innerHTML = wDepts.map(d => `
+        <div><div class="flex justify-between text-[11px] font-extrabold mb-1"><span class="text-slate-700 truncate">${esc(d.name)}</span><span class="text-teal-700">${d.weight}</span></div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="bg-teal-500 h-full rounded-full" style="width:${Math.round((d.weight / maxWD) * 100)}%"></div></div></div>`).join("");
+
+      const wSites = [...a.sitesList].sort((x, y) => y.weight - x.weight).slice(0, 6), maxWS = wSites[0]?.weight || 1;
+      document.getElementById("weightedSiteList").innerHTML = wSites.map(s => `
+        <div><div class="flex justify-between text-[11px] font-extrabold mb-1"><span class="text-slate-700 truncate">${esc(s.name)}</span><span class="text-rose-600">${s.weight}</span></div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="bg-rose-400 h-full rounded-full" style="width:${Math.round((s.weight / maxWS) * 100)}%"></div></div></div>`).join("");
+    }
+
+    function renderObstaclesAndTransferRates(a) {
+      const obsTotal = a.status.parts + a.status.transfer + a.status.pending;
+      document.getElementById("obstaclesTotalBadge").textContent = `${obsTotal} معوق`;
+      document.getElementById("obstaclesBreakdownList").innerHTML = [
+        { label: "بانتظار مواد / قطع غيار", cnt: a.status.parts, bar: "bg-rose-500" },
+        { label: "تحويل لقسم آخر", cnt: a.status.transfer, bar: "bg-amber-500" },
+        { label: "أسباب إدارية / تشغيلية معلقة", cnt: a.status.pending, bar: "bg-slate-500" }
+      ].map(o => {
+        const pct = obsTotal ? Math.round((o.cnt / obsTotal) * 100) : 0;
+        return `<div><div class="flex justify-between text-xs font-extrabold mb-1"><span class="text-slate-700">${o.label}</span><span>${o.cnt} (${pct}%)</span></div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="${o.bar} h-full rounded-full" style="width:${pct}%"></div></div></div>`;
+      }).join("");
+
+      document.getElementById("transferRateByDeptList").innerHTML = [...a.deptList].sort((x, y) => y.transferRate - x.transferRate).map(d => `
+        <div><div class="flex justify-between text-xs font-bold mb-1"><span class="text-slate-800">${esc(d.name)}</span><span class="text-slate-600">${d.transferRate}% (${d.transfer} من ${d.total})</span></div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="bg-violet-500 h-full rounded-full" style="width:${Math.min(100, d.transferRate * 10)}%"></div></div></div>`).join("");
+    }
+
+    // =========================================================================
+    // 10) النوافذ المنبثقة التفاعلية
+    // =========================================================================
+    function openTechModal(techName) {
+      const t = STATE._lastAnalytics?.techMap?.[techName];
+      if (!t) return;
+      const closeRate = t.total ? Math.round((t.done / t.total) * 100) : 0;
+      const emergText = t.emergTotal ? `${Math.round((t.emergDone / t.emergTotal) * 100)}%` : "—";
+
+      document.getElementById("techModalName").textContent = t.name;
+      document.getElementById("techModalDept").textContent = `${t.dept} • إجمالي ${t.total} بلاغ`;
+      document.getElementById("techModalCloseRate").textContent = `${closeRate}%`;
+      document.getElementById("techModalOpenCount").textContent = t.open.toLocaleString("en-US");
+      document.getElementById("techModalEmergRate").textContent = emergText;
+
+      const sitesSorted = Object.entries(t.sites).sort((a, b) => b[1] - a[1]);
+      document.getElementById("techModalSitesList").innerHTML = sitesSorted.map(([site, cnt]) => `
+        <div class="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 border border-slate-200/80 px-4 py-3">
+          <span class="text-xs sm:text-sm font-bold text-slate-700 truncate">${esc(site)}</span>
+          <span class="text-xs sm:text-sm font-black text-teal-600 shrink-0">${cnt} بلاغ</span>
+        </div>
+      `).join("") || `<p class="text-xs text-slate-400 text-center py-3">لا توجد مواقع مسجلة.</p>`;
+
+      const openWrap = document.getElementById("techModalOpenWrap");
+      if (t.openRecords.length > 0) {
+        openWrap.classList.remove("hidden");
+        document.getElementById("techModalOpenList").innerHTML = t.openRecords.slice(0, 6).map(r => `
+          <div onclick="closeModal('techModal'); openRecordByIndex(${r._idx});" class="clickable-item p-2.5 rounded-xl bg-rose-50/50 border border-rose-100 flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-800 truncate">${esc(r.wo || "-")} — ${esc(r.srv || "-")} (${esc(r.loc || "-")})</span>
+            <span class="shrink-0 px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-black">${esc(r.st || "معلق")}</span>
+          </div>
+        `).join("");
+      } else {
+        openWrap.classList.add("hidden");
+      }
+      openModal("techModal");
+    }
+
+    function renderDrillRecordsList(records) {
+      return records.map(r => {
+        const sCls = isDone(r) ? "bg-emerald-100 text-emerald-800" : (isParts(r) ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800");
+        return `
+          <div onclick="closeModal('drillModal'); openRecordByIndex(${r._idx});" class="clickable-item rounded-2xl border border-slate-200/90 bg-slate-50/60 hover:bg-teal-50/40 p-3 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-black text-slate-900">#${esc(r.wo || "بدون رقم")}</span>
+                <span class="text-xs font-bold text-teal-700 truncate">${esc(r.srv || "-")}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] font-bold text-slate-500">${esc(r.dt || "-")} ${esc(r.tm)}</span>
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${sCls}">${esc(r.st || "-")}</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-500">
+              <span>📍 ${esc(r.loc || "-")} ${r.fl ? `(${esc(r.fl)})` : ""}</span>
+              <span>🏢 ${esc(r.d)}</span>
+              <span>👷 ${esc(r.tc || "-")}</span>
+              <span>⏱️ ${esc(r.du || "-")}</span>
+            </div>
+            ${r.nt ? `<p class="text-[11px] font-bold text-slate-700 bg-white border border-slate-100 rounded-lg px-2.5 py-1.5">📝 ${esc(r.nt)}</p>` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    function openRecurringModal(type, idx) {
+      const a = STATE._lastAnalytics;
+      const item = type === "48h" ? a?.alerts48h?.[idx] : a?.alerts7d?.[idx];
+      if (!item) return;
+
+      const openCnt = item.records.filter(r => !isDone(r)).length;
+      document.getElementById("drillModalTitle").textContent = `${item.loc || "موقع غير محدد"} — ${item.srv || "-"}`;
+      document.getElementById("drillModalSub").textContent = `${type === "48h" ? "إنذار مبكر (آخر 48 ساعة)" : "تنبيه أعطال متكررة (خلال 7 أيام)"} • ${item.dept}`;
+      document.getElementById("drillModalStats").innerHTML = `
+        <div class="rounded-xl bg-rose-50 border border-rose-200 p-2.5 text-center"><span class="text-[10px] font-bold text-rose-700 block">عدد التكرارات</span><strong class="text-lg font-black text-rose-800">${item.count}</strong></div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-center"><span class="text-[10px] font-bold text-amber-700 block">بلاغات مفتوحة</span><strong class="text-lg font-black text-amber-800">${openCnt}</strong></div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-center"><span class="text-[10px] font-bold text-emerald-700 block">تم إنجازها</span><strong class="text-lg font-black text-emerald-800">${item.count - openCnt}</strong></div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-center"><span class="text-[10px] font-bold text-slate-500 block">القسم المعني</span><strong class="text-xs font-black text-slate-800 truncate block mt-1">${esc(item.dept)}</strong></div>`;
+      document.getElementById("drillModalBody").innerHTML = renderDrillRecordsList(item.records);
+      openModal("drillModal");
+    }
+
+    function openAssetDrainModal(idx) {
+      const item = STATE._lastAnalytics?.assetDrain?.[idx];
+      if (!item) return;
+      const topSrv = Object.entries(item.topSrv).sort((x, y) => y[1] - x[1]).slice(0, 3);
+      const openCnt = item.records.filter(r => !isDone(r)).length;
+
+      document.getElementById("drillModalTitle").textContent = `تفاصيل أعطال الموقع: ${item.site}`;
+      document.getElementById("drillModalSub").textContent = `تحليل استنزاف الأصول التراكمي (الأعطال التصحيحية فقط — مستثنى الوقائي)`;
+      document.getElementById("drillModalStats").innerHTML = `
+        <div class="rounded-xl bg-rose-50 border border-rose-200 p-2.5 text-center"><span class="text-[10px] font-bold text-rose-700 block">الأعطال التصحيحية</span><strong class="text-lg font-black text-rose-800">${item.cmCount}</strong></div>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-center"><span class="text-[10px] font-bold text-amber-700 block">ساعات الاستنزاف</span><strong class="text-lg font-black text-amber-800">${item.hours.toFixed(1)} س</strong></div>
+        <div class="rounded-xl bg-blue-50 border border-blue-200 p-2.5 text-center"><span class="text-[10px] font-bold text-blue-700 block">بلاغات مفتوحة</span><strong class="text-lg font-black text-blue-800">${openCnt}</strong></div>
+        <div class="rounded-xl bg-teal-50 border border-teal-200 p-2.5 text-center"><span class="text-[10px] font-bold text-teal-700 block">الخدمة الأبرز</span><strong class="text-xs font-black text-teal-800 truncate block mt-1">${esc(topSrv[0]?.[0] || "-")}</strong></div>`;
+      document.getElementById("drillModalBody").innerHTML = renderDrillRecordsList(item.records.slice(0, 80));
+      openModal("drillModal");
+    }
+
+    function openSmartNoteModal(idx) {
+      const cat = STATE._lastAnalytics?.smartNotes?.[idx];
+      if (!cat) return;
+      document.getElementById("drillModalTitle").textContent = `${cat.icon} ${cat.label}`;
+      document.getElementById("drillModalSub").textContent = `جميع التقارير الفنية المصنفة ضمن (${cat.label}) بعد استبعاد عبارات الإغلاق الروتينية`;
+      document.getElementById("drillModalStats").innerHTML = `
+        <div class="col-span-2 sm:col-span-4 rounded-xl bg-indigo-50 border border-indigo-200 p-2.5 text-center">
+          <span class="text-xs font-black text-indigo-800">إجمالي البلاغات المطابقة لهذا العطل الفني: ${cat.count} بلاغ</span>
+        </div>`;
+      document.getElementById("drillModalBody").innerHTML = renderDrillRecordsList(cat.records.slice(0, 80));
+      openModal("drillModal");
+    }
+
+    function openRecordByIndex(idx) {
+      const r = STATE.rawRecords[idx];
+      if (!r) return;
+      document.getElementById("modalTitle").textContent = `أمر عمل: ${r.wo || "-"} (${r.d})`;
+      document.getElementById("modalSub").textContent = `التاريخ: ${r.dt || "-"} • وقت التسجيل: ${r.tm || "-"} • الشفت: ${r.sh || "-"}`;
+      const fields = [
+        ["موقع العمل", r.loc], ["القسم / الدور", r.fl],
+        ["الخدمة", r.srv], ["اسم الفني / المشرف", r.tc],
+        ["الأولوية", r.pr], ["مستوى الجهد", r.ef],
+        ["مدة الإنجاز", r.du], ["حالة أمر العمل", r.st],
+        ["تصنيف الصيانة", isPPM(r) ? "وقائية (PPM)" : "تصحيحية (CM)"],
+        ["منطقة حساسة / حرجة", isCriticalArea(r) ? "🔴 نعم — منطقة حرجة" : "اعتيادية"]
+      ];
+      document.getElementById("modalContent").innerHTML = fields.map(([k, v]) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          <span class="text-[10px] font-bold text-slate-400 block">${k}</span>
+          <span class="font-extrabold text-slate-800">${esc(v || "-")}</span>
+        </div>`).join("");
+      document.getElementById("modalNotes").textContent = r.nt || "لا يوجد تقرير فني أو ملاحظات مسجلة لهذا الأمر.";
+      openModal("recordModal");
+    }
+
+    // =========================================================================
+    // 11) بقية التبويبات (السجل الموحد، المدد الزمنية، الاعتماد الإداري، الإنجاز)
+    // =========================================================================
+    function sortTable(field) {
+      if (STATE.sortField === field) STATE.sortDir = STATE.sortDir === "desc" ? "asc" : "desc";
+      else { STATE.sortField = field; STATE.sortDir = "desc"; }
+      renderDetailTable();
+    }
+
+    function changePage(delta) {
+      const totalPages = Math.max(1, Math.ceil(STATE.filteredRecords.length / STATE.pageSize));
+      STATE.page = Math.min(totalPages, Math.max(1, STATE.page + delta));
+      renderDetailTable();
+    }
+
+    function renderDetailTable() {
+      const sorted = [...STATE.filteredRecords].sort((a, b) => {
+        const va = String(a[STATE.sortField] || ""), vb = String(b[STATE.sortField] || "");
+        return STATE.sortDir === "desc" ? vb.localeCompare(va, "ar") : va.localeCompare(vb, "ar");
+      });
+      const total = sorted.length;
+      const totalPages = Math.max(1, Math.ceil(total / STATE.pageSize));
+      if (STATE.page > totalPages) STATE.page = totalPages;
+      const start = (STATE.page - 1) * STATE.pageSize;
+      const slice = sorted.slice(start, start + STATE.pageSize);
+
+      document.getElementById("paginationInfo").textContent = total ? `عرض ${start + 1} إلى ${Math.min(total, start + slice.length)} من أصل ${total.toLocaleString("en-US")}` : "لا توجد سجلات";
+      document.getElementById("pageIndicator").textContent = `${STATE.page} / ${totalPages}`;
+      document.getElementById("prevPageBtn").disabled = STATE.page <= 1;
+      document.getElementById("nextPageBtn").disabled = STATE.page >= totalPages;
+
+      document.getElementById("detailTableBody").innerHTML = slice.map(r => {
+        const pK = getPriorityKey(r);
+        const pCls = pK === "high" ? "bg-rose-100 text-rose-800" : (pK === "medium" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800");
+        const sCls = isDone(r) ? "bg-emerald-100 text-emerald-800" : (isParts(r) ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800");
+        return `
+          <tr onclick="openRecordByIndex(${r._idx})" class="hover:bg-teal-50/40 cursor-pointer transition">
+            <td class="p-2.5 whitespace-nowrap font-bold text-slate-700">${esc(r.dt || "-")}<span class="block text-[10px] text-slate-400">${esc(r.tm)}</span></td>
+            <td class="p-2.5 font-extrabold text-slate-900 whitespace-nowrap">${esc(r.d)}</td>
+            <td class="p-2.5 font-bold whitespace-nowrap">${esc(r.wo || "-")}</td>
+            <td class="p-2.5"><span class="font-bold text-slate-800">${esc(r.loc || "-")}</span><span class="block text-[10px] text-slate-500">${esc(r.fl || "-")}</span></td>
+            <td class="p-2.5 font-semibold text-slate-700">${esc(r.srv || "-")}</td>
+            <td class="p-2.5 text-slate-600 max-w-[160px] truncate" title="${esc(r.tc)}">${esc(r.tc || "-")}</td>
+            <td class="p-2.5 text-center font-black text-teal-700">${esc(r.sh || "-")}</td>
+            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${pCls}">${esc(r.pr || "-")}</span></td>
+            <td class="p-2.5 text-center text-[11px] font-bold text-slate-600">${esc(r.ef || "-")}</td>
+            <td class="p-2.5 text-center text-[11px] font-bold text-slate-600 whitespace-nowrap">${esc(r.du || "-")}</td>
+            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold whitespace-nowrap ${sCls}">${esc(r.st || "-")}</span></td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="11" class="p-8 text-center text-slate-400 font-bold">لا توجد بيانات مطابقة.</td></tr>`;
+    }
+
+    function renderDurationsTab(a) {
+      document.getElementById("durTabSummary").textContent = `${a.anomalousDurList.length} سجل`;
+      document.getElementById("durationsTableBody").innerHTML = a.anomalousDurList.slice(0, 200).map(r => `
+        <tr onclick="openRecordByIndex(${r._idx})" class="hover:bg-amber-50/40 cursor-pointer">
+          <td class="p-2.5 whitespace-nowrap font-bold">${esc(r.dt || "-")}</td>
+          <td class="p-2.5 font-extrabold">${esc(r.wo || "-")}</td>
+          <td class="p-2.5 font-bold">${esc(r.d)}</td>
+          <td class="p-2.5">${esc(r.loc || "-")} <span class="text-[10px] text-slate-400">(${esc(r.fl || "-")})</span></td>
+          <td class="p-2.5">${esc(r.srv || "-")}</td>
+          <td class="p-2.5 max-w-[150px] truncate">${esc(r.tc || "-")}</td>
+          <td class="p-2.5 text-center font-bold">${esc(r.ef || "-")}</td>
+          <td class="p-2.5 text-center font-black text-amber-700">${esc(r.du || "-")}</td>
+          <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-100 text-amber-800">${isLowEffLongDur(r) ? "جهد منخفض + مدة طويلة" : "مدة ممتدة (>3 ساعات)"}</span></td>
+        </tr>`).join("") || `<tr><td colspan="9" class="p-6 text-center text-slate-400">لا توجد حالات شاذة.</td></tr>`;
+    }
+
+function renderApprovalsTab(a) {
+      const prioRank = { high: 3, medium: 2, low: 1 };
+      const sorted = [...a.openRecords].sort((x, y) =>
+        (y.ageDays - x.ageDays) || (prioRank[getPriorityKey(y)] - prioRank[getPriorityKey(x)])
+      );
+
+      const over7 = sorted.filter(r => r.ageDays > 7).length;
+      const over3 = sorted.filter(r => r.ageDays > 3 && r.ageDays <= 7).length;
+
+      document.getElementById("appTabSummary").textContent = `${sorted.length} أمر مفتوح`;
+      const b7 = document.getElementById("appOver7Badge");
+      const b3 = document.getElementById("appOver3Badge");
+      if (b7) {
+        b7.textContent = `🔴 +7 أيام: ${over7}`;
+        b7.classList.toggle("hidden", over7 === 0);
+      }
+      if (b3) {
+        b3.textContent = `🟡 +3 أيام: ${over3}`;
+        b3.classList.toggle("hidden", over3 === 0);
+      }
+
+      document.getElementById("approvalsTableBody").innerHTML = sorted.map(r => {
+        const isCriticalDelay = r.ageDays > 7;
+        const isWarnDelay = r.ageDays > 3 && r.ageDays <= 7;
+
+        const rowCls = isCriticalDelay
+          ? "bg-rose-50/90 hover:bg-rose-100/80 border-r-4 border-r-rose-500 cursor-pointer transition"
+          : (isWarnDelay
+            ? "bg-amber-50/90 hover:bg-amber-100/80 border-r-4 border-r-amber-400 cursor-pointer transition"
+            : "bg-white hover:bg-slate-50 border-r-4 border-r-transparent cursor-pointer transition");
+
+        const ageCls = isCriticalDelay
+          ? "bg-rose-600 text-white shadow-sm"
+          : (isWarnDelay ? "bg-amber-500 text-white" : "bg-slate-100 text-slate-700");
+
+        const agePrefix = isCriticalDelay ? "🔴 " : (isWarnDelay ? "🟡 " : "");
+
+        return `
+          <tr onclick="openRecordByIndex(${r._idx})" class="${rowCls}">
+            <td class="p-2.5 whitespace-nowrap font-bold">${esc(r.dt || "-")}</td>
+            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap ${ageCls}">${agePrefix}${r.ageDays} يوم</span></td>
+            <td class="p-2.5 font-extrabold">${esc(r.wo || "-")}</td>
+            <td class="p-2.5 font-bold">${esc(r.d)}</td>
+            <td class="p-2.5">${esc(r.loc || "-")} <span class="text-[10px] text-slate-400">(${esc(r.fl || "-")})</span></td>
+            <td class="p-2.5">${esc(r.srv || "-")}</td>
+            <td class="p-2.5 max-w-[150px] truncate">${esc(r.tc || "-")}</td>
+            <td class="p-2.5 text-center font-bold">${esc(r.pr || "-")}</td>
+            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${isParts(r) ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}">${esc(r.st || "معلق")}</span></td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="9" class="p-6 text-center text-emerald-700 font-bold">✅ جميع أوامر العمل مغلقة.</td></tr>`;
+    }
+
+    function renderAchievementTab(a) {
+      document.getElementById("achTechTotal").textContent = `${a.techList.length} فني نشط`;
+      document.getElementById("achTechTableBody").innerHTML = a.techList.map((t, i) => {
+        const rate = t.total ? Math.round((t.done / t.total) * 100) : 0;
+        const safeName = encodeURIComponent(t.name);
+        return `
+          <tr onclick="openTechModal(decodeURIComponent('${safeName}'))" class="hover:bg-teal-50/40 cursor-pointer transition">
+            <td class="p-2.5 font-black text-slate-400">${i + 1}</td>
+            <td class="p-2.5 font-extrabold text-teal-800 underline decoration-teal-200 underline-offset-4">${esc(t.name)}</td>
+            <td class="p-2.5 font-bold text-slate-600">${esc(t.dept)}</td>
+            <td class="p-2.5 text-center font-black">${t.total}</td>
+            <td class="p-2.5 text-center font-bold text-emerald-700">${t.done}</td>
+            <td class="p-2.5 text-center font-bold ${t.open > 0 ? "text-rose-600" : "text-slate-400"}">${t.open}</td>
+            <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${rate >= 95 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${rate}%</span></td>
+            <td class="p-2.5 text-center font-bold text-teal-700">${t.hours.toFixed(1)} س</td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="8" class="p-6 text-center text-slate-400">لا توجد بيانات فنيين.</td></tr>`;
+    }
+
+    // =========================================================================
+    // 12) ربط الأحداث والتشغيل التلقائي
+    // =========================================================================
+    ["fPriority", "fStatus", "fDept", "fPeriod", "fMaintType", "fShift", "fLoc", "fFloor", "fTech", "isolateServicesToggle"]
+      .forEach(id => document.getElementById(id).addEventListener("change", applyFiltersAndRender));
+
+    let searchTimer = null;
+    document.getElementById("deepSearchInput").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(applyFiltersAndRender, 160);
+    });
+
+    document.getElementById("pageSizeSelect").addEventListener("change", e => {
+      STATE.pageSize = Number(e.target.value) || 50;
+      STATE.page = 1;
+      renderDetailTable();
+    });
+
+    function initApp() {
+      const saved = loadSavedSession();
+      if (saved && saved.token && saved.user) {
+        STATE.auth = { token: saved.token, user: saved.user };
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("appShell").classList.remove("hidden");
+        applyRoleUI(saved.user);
+        fetchLiveData(false);
+      } else {
+        document.getElementById("appShell").classList.add("hidden");
+        document.getElementById("loginScreen").classList.remove("hidden");
+        document.getElementById("loginUsername").focus();
+      }
+    }
+
+    initApp();
+    setInterval(() => {
+      if (STATE.auth && STATE.auth.token && !document.hidden) {
+        fetchLiveData(true);
+      }
+    }, 300000);
+  </script>
+</body>
+</html>
